@@ -20,6 +20,7 @@ real_preview*.txt
 ci_artifacts/
 assets/LyricFixLogo.png
 assets/logo_preview.png
+*.miora
 .lyric_backup_*/
 lyricfix_report.json
 

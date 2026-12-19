@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import queue
+import sys
 import threading
 import webbrowser
 from pathlib import Path
@@ -24,11 +25,29 @@ from .models import RunOptions, RunSummary
 from .version import APP_NAME, VERSION
 
 
+def resource_path(name: str) -> Path:
+    """返回包内资源路径，兼容源码运行与 PyInstaller 冻结运行。"""
+    if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+        packaged = Path(sys._MEIPASS) / "assets" / name
+        if packaged.exists():
+            return packaged
+    local = Path(__file__).resolve().parent / "assets" / name
+    if local.exists():
+        return local
+    return Path(__file__).resolve().parents[2] / "assets" / name
+
+
 class LyricFixApp(tk.Tk if tk is not None else object):
     def __init__(self) -> None:
         if tk is None:
             raise RuntimeError("Tkinter 不可用")
         super().__init__()
+        icon_path = resource_path("app.ico")
+        if icon_path.exists():
+            try:
+                self.iconbitmap(str(icon_path))
+            except Exception:  # noqa: BLE001 - 非 Windows 或缺图标时不影响启动
+                pass
         self.geometry("1080x760")
         self.minsize(940, 640)
 
@@ -40,6 +59,8 @@ class LyricFixApp(tk.Tk if tk is not None else object):
         self.log_lines: list[str] = []
         self.last_result_text = ""
         self.last_preview_text = ""
+        self.last_before_text = ""
+        self.last_after_text = ""
         self.last_detail_text = ""
         self.status_key = "status_ready"
         self.status_suffix = ""
@@ -80,6 +101,24 @@ class LyricFixApp(tk.Tk if tk is not None else object):
         root = ttk.Frame(self, padding=12)
         root.pack(fill=tk.BOTH, expand=True)
         self.ui["root"] = root
+
+        logo_path = resource_path("logo.png")
+        self.logo_photo = None
+        if logo_path.exists():
+            try:
+                self.logo_photo = tk.PhotoImage(file=str(logo_path)).subsample(8, 8)
+            except Exception:  # noqa: BLE001 - 图标异常不应阻止 GUI
+                self.logo_photo = None
+
+        header = ttk.Frame(root)
+        header.pack(fill=tk.X, pady=(0, 8))
+        if self.logo_photo is not None:
+            ttk.Label(header, image=self.logo_photo).pack(side=tk.LEFT)
+        ttk.Label(
+            header,
+            text=f"{self.tr('app_title')} v{VERSION}",
+            font=("Segoe UI", 14, "bold"),
+        ).pack(side=tk.LEFT, padx=8)
 
         paths = ttk.LabelFrame(root, text=self.tr("paths_title"), padding=10)
         paths.pack(fill=tk.X)
@@ -182,8 +221,28 @@ class LyricFixApp(tk.Tk if tk is not None else object):
 
         preview_frame = ttk.Frame(notebook, padding=6)
         notebook.add(preview_frame, text=self.tr("tab_preview"))
-        preview_text = tk.Text(preview_frame, wrap=tk.NONE, height=12)
-        preview_text.pack(fill=tk.BOTH, expand=True)
+
+        panes = ttk.PanedWindow(preview_frame, orient=tk.HORIZONTAL)
+        panes.pack(fill=tk.BOTH, expand=True)
+
+        before_pane = ttk.Frame(panes)
+        after_pane = ttk.Frame(panes)
+        panes.add(before_pane, weight=1)
+        panes.add(after_pane, weight=1)
+
+        ttk.Label(before_pane, text=self.tr("tab_before")).pack(anchor="w")
+        before_text = tk.Text(before_pane, wrap=tk.NONE, height=10)
+        before_text.pack(fill=tk.BOTH, expand=True, pady=(4, 0))
+        self.ui["before_text"] = before_text
+
+        ttk.Label(after_pane, text=self.tr("tab_after")).pack(anchor="w")
+        after_text = tk.Text(after_pane, wrap=tk.NONE, height=10)
+        after_text.pack(fill=tk.BOTH, expand=True, pady=(4, 0))
+        self.ui["after_text"] = after_text
+
+        ttk.Label(preview_frame, text=self.tr("tab_diff")).pack(anchor="w", pady=(6, 0))
+        preview_text = tk.Text(preview_frame, wrap=tk.NONE, height=8)
+        preview_text.pack(fill=tk.BOTH, expand=True, pady=(4, 0))
         self.ui["preview_text"] = preview_text
 
         log_frame = ttk.Frame(notebook, padding=6)
@@ -196,7 +255,25 @@ class LyricFixApp(tk.Tk if tk is not None else object):
         log_text.pack(fill=tk.BOTH, expand=True, pady=(6, 0))
         self.ui["log_text"] = log_text
 
+        about_frame = ttk.Frame(notebook, padding=10)
+        notebook.add(about_frame, text=self.tr("tab_about"))
+        if self.logo_photo is not None:
+            ttk.Label(about_frame, image=self.logo_photo).pack(pady=(10, 4))
+        ttk.Label(
+            about_frame,
+            text=f"{self.tr('app_title')} v{VERSION}",
+            font=("Segoe UI", 13, "bold"),
+        ).pack(pady=(4, 8))
+        ttk.Label(
+            about_frame,
+            text=self.tr("about_desc"),
+            wraplength=560,
+            justify=tk.CENTER,
+        ).pack(pady=(0, 12))
+
         self._write_text("result_text", self.last_result_text)
+        self._write_text("before_text", self.last_before_text)
+        self._write_text("after_text", self.last_after_text)
         self._write_text("preview_text", self.last_preview_text)
         self._write_text("log_text", "\n".join(self.log_lines))
         self._set_status(self.status_key, self.status_suffix)
@@ -252,9 +329,11 @@ class LyricFixApp(tk.Tk if tk is not None else object):
     def _clear_output(self) -> None:
         self.last_result_text = ""
         self.last_preview_text = ""
+        self.last_before_text = ""
+        self.last_after_text = ""
         self.last_detail_text = ""
         self.log_lines.clear()
-        for key in ("result_text", "preview_text", "log_text"):
+        for key in ("result_text", "before_text", "after_text", "preview_text", "log_text"):
             self._write_text(key, "")
         progress = self.ui.get("progress")
         if progress is not None:
@@ -394,11 +473,25 @@ class LyricFixApp(tk.Tk if tk is not None else object):
         self.last_result_text = summary.render_text(self.current_lang)
         self._write_text("result_text", self.last_result_text)
 
+        preview_items = [item for item in summary.results if item.status == "preview"]
+        before_blocks = [
+            f"===== {item.path} =====\n{item.original}"
+            for item in preview_items
+        ]
+        after_blocks = [
+            f"===== {item.path} =====\n{item.converted}"
+            for item in preview_items
+        ]
         diffs = [
             f"===== {item.path} [{item.format}] =====\n{item.preview}"
-            for item in summary.results if item.status == "preview"
+            for item in preview_items
         ]
-        self.last_preview_text = "\n\n".join(diffs) if diffs else self.tr("no_preview")
+        no_preview = self.tr("no_preview")
+        self.last_before_text = "\n\n".join(before_blocks) if before_blocks else no_preview
+        self.last_after_text = "\n\n".join(after_blocks) if after_blocks else no_preview
+        self.last_preview_text = "\n\n".join(diffs) if diffs else no_preview
+        self._write_text("before_text", self.last_before_text)
+        self._write_text("after_text", self.last_after_text)
         self._write_text("preview_text", self.last_preview_text)
 
         not_used = self.tr("not_used")

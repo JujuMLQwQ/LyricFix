@@ -140,6 +140,16 @@ class ProcessDirectoryTests(unittest.TestCase):
             self.assertEqual(summary.counts.get("conflict"), 1)
             self.assertEqual((output_dir / "a.lrc").read_text(encoding="utf-8"), "已存在\n")
 
+    def test_preview_result_keeps_before_and_after(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            input_dir = Path(tmp) / "in"
+            input_dir.mkdir()
+            (input_dir / "a.lrc").write_text("[00:01.0]测试\n", encoding="utf-8")
+            summary = process_directory(RunOptions(input_dir=input_dir, mode="preview"))
+            preview = next(item for item in summary.results if item.status == "preview")
+            self.assertIn("[00:01.0]测试", preview.original)
+            self.assertIn("[00:01.00]测试", preview.converted)
+
 
 if __name__ == "__main__":
     unittest.main()

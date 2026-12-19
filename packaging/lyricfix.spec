@@ -25,6 +25,8 @@ a = Analysis(
     datas=[
         (str(ROOT / "README.md"), "."),
         (str(ROOT / "LICENSE"), "."),
+        (str(SRC / "lyricfix" / "assets" / "logo.png"), "assets"),
+        (str(SRC / "lyricfix" / "assets" / "app.ico"), "assets"),
     ],
     hiddenimports=hidden,
     hookspath=[],

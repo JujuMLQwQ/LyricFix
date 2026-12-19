@@ -15,7 +15,9 @@
 - 新增 ARM64 兼容版便携包（x64 载荷，Win11 ARM 模拟运行）与原生 ARM64 构建脚本。
 - CI 的 ARM64 job 改为 Miniforge + conda-forge，避免依赖非 ARM64 的 PyInstaller wheel。
 - 新增英文 README `README.en.md`，中英 README 顶部互链。
-- 新增主题 Logo：音乐符号、歌词行、修复星芒与波形；输出 `assets/logo.png` 与 `assets/app.ico`，并接入 PyInstaller 与 Inno Setup。
+- 新增主题 Logo：音乐符号、歌词行、修复星芒与波形；输出 `assets/logo.png` 与 `assets/app.ico`，并接入 PyInstaller、Inno Setup 与 GUI。
+- GUI 增加顶部品牌区与关于页，窗口图标改为主题 Logo。
+- GUI 增加修复前 / 修复后双栏预览与差异视图，预览结果保留原文与修复后文本。
 
 ## v0.1.0
 

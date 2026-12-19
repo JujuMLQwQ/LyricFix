@@ -47,6 +47,8 @@ class FileResult:
     backup: str = ""
     output: str = ""
     preview: str = ""
+    original: str = ""
+    converted: str = ""
     changes: Dict[str, int] = field(default_factory=dict)
 
 

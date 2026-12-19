@@ -689,6 +689,8 @@ def process_directory(
                 results.append(FileResult(
                     str(rel), "preview", format=info.format,
                     preview=build_diff(original, converted.text, rel, options.preview_diff_lines),
+                    original=original,
+                    converted=converted.text,
                     changes=info.changes(),
                 ))
                 LOGGER.info("%s：%s", rel, "；".join(info.notes))
