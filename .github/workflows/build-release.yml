@@ -2,6 +2,21 @@ name: build-release
 
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Existing release tag to upload assets to"
+        required: false
+        default: "v0.2.0"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  RELEASE_TAG: ${{ github.event.inputs.release_tag || 'v0.2.0' }}
 
 jobs:
   build-x86-x64:
@@ -54,6 +69,15 @@ jobs:
             dist/installer/*.exe
           if-no-files-found: error
 
+      - name: Upload to Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $assets = @(Get-ChildItem -Path "dist/*.zip", "dist/installer/*.exe" -File -ErrorAction SilentlyContinue)
+          if ($assets.Count -eq 0) { throw "No release assets found" }
+          gh release upload "$env:RELEASE_TAG" $assets.FullName --clobber --repo "${{ github.repository }}"
+
   build-arm64:
     name: arm64 portable + setup
     runs-on: windows-11-arm
@@ -97,3 +121,12 @@ jobs:
             dist/*.zip
             dist/installer/*.exe
           if-no-files-found: error
+
+      - name: Upload to Release
+        shell: pwsh -l {0}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $assets = @(Get-ChildItem -Path "dist/*.zip", "dist/installer/*.exe" -File -ErrorAction SilentlyContinue)
+          if ($assets.Count -eq 0) { throw "No release assets found" }
+          gh release upload "$env:RELEASE_TAG" $assets.FullName --clobber --repo "${{ github.repository }}"
