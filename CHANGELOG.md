@@ -1,0 +1,27 @@
+# 更新日志
+
+净词 · 歌词修复工具（LyricFix）版本变更记录。
+
+---
+
+## v0.2.0
+
+- GUI 增加简体中文 / English 实时切换，统计文案同步双语。
+- GUI 新增独立日志页，支持实时日志、刷新与打开日志文件。
+- 新增 PyInstaller 图形界面打包配置与 Inno Setup 安装器脚本。
+- 新增 `build_release.py`，构建当前架构的便携版 zip 与安装版 exe。
+- 新增 GitHub Actions 三架构发布矩阵：Windows x64 / x86 / ARM64。
+- 版本升至 0.2.0；README 补充构建矩阵与已知限制。
+- 新增 ARM64 兼容版便携包（x64 载荷，Win11 ARM 模拟运行）与原生 ARM64 构建脚本。
+- CI 的 ARM64 job 改为 Miniforge + conda-forge，避免依赖非 ARM64 的 PyInstaller wheel。
+
+## v0.1.0
+
+- 从单文件脚本重构为可安装包：核心库、CLI、GUI、日志与报告分层。
+- 支持递归扫描、只读预览、原地覆盖、输出到新目录三种模式。
+- 覆盖前自动备份；输出目录冲突默认跳过，可用 `--overwrite-output` 显式覆盖。
+- 支持普通 LRC、YRC 逐字行、YRC JSON、QRC 内嵌字级标签转换为标准 LRC。
+- 清理私有/来源元数据、推广行、不可见字符、常见乱码与异常时间标签。
+- 新增逐文件统计、JSON 报告、日志与 GUI 进度显示。
+- 修复时间标签后残留 `[key:value]` 私有标记未清理的问题。
+- 新增 `unittest` 回归与 CLI 冒烟测试；GitHub Actions CI 初版。
