@@ -23,6 +23,9 @@ Batch-repair non-standard lyric files downloaded from NetEase Cloud Music. Lyric
 - **Safe writing**: preview first; automatic backup before in-place overwrite; output directories preserve relative structure
 - **Auditable**: per-file error isolation, log page, JSON report, per-item statistics
 - **Bilingual UI**: Simplified Chinese / English switch at runtime; summary text switches too
+- **Detailed preview**: file result list, before/after side-by-side view, and diff view linked by selection
+- **About page**: version, Python / platform / architecture, project links, changelog, and license entry
+- **Shortcuts**: `Ctrl+P` preview, `Ctrl+Enter` run, `F1` about, with hover tips on key buttons
 - **Multi-architecture release**: portable and installers for Windows x64 / x86 / ARM64
 
 ## Installation

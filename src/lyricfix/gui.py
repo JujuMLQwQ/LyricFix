@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import os
+import platform
 import queue
+import struct
 import sys
 import threading
 import webbrowser
 from pathlib import Path
-from typing import Optional, Sequence
+from typing import Dict, Optional, Sequence
 
 try:
     import tkinter as tk
@@ -37,6 +39,43 @@ def resource_path(name: str) -> Path:
     return Path(__file__).resolve().parents[2] / "assets" / name
 
 
+class Tooltip:
+    """轻量悬浮提示，避免增加第三方依赖。"""
+
+    def __init__(self, widget: object, text: str) -> None:
+        if tk is None:
+            return
+        self.widget = widget
+        self.text = text
+        self.window = None
+        widget.bind("<Enter>", lambda _event: self.show())
+        widget.bind("<Leave>", lambda _event: self.hide())
+
+    def show(self) -> None:
+        if self.window is not None or tk is None:
+            return
+        self.window = tk.Toplevel(self.widget)
+        self.window.wm_overrideredirect(True)
+        label = tk.Label(
+            self.window,
+            text=self.text,
+            background="#2B2B36",
+            foreground="#F5F5F7",
+            padx=8,
+            pady=4,
+            justify=tk.LEFT,
+        )
+        label.pack()
+        x = self.widget.winfo_rootx() + 12
+        y = self.widget.winfo_rooty() + self.widget.winfo_height() + 6
+        self.window.wm_geometry(f"+{x}+{y}")
+
+    def hide(self) -> None:
+        if self.window is not None:
+            self.window.destroy()
+            self.window = None
+
+
 class LyricFixApp(tk.Tk if tk is not None else object):
     def __init__(self) -> None:
         if tk is None:
@@ -62,6 +101,9 @@ class LyricFixApp(tk.Tk if tk is not None else object):
         self.last_before_text = ""
         self.last_after_text = ""
         self.last_detail_text = ""
+        self.preview_items: Dict[str, object] = {}
+        self.report_path: Optional[Path] = None
+        self.last_summary: Optional[RunSummary] = None
         self.status_key = "status_ready"
         self.status_suffix = ""
 
@@ -81,6 +123,9 @@ class LyricFixApp(tk.Tk if tk is not None else object):
         self.ui: dict[str, object] = {}
         self._build_ui()
         self._on_mode_change()
+        self.bind_all("<Control-p>", lambda _event: self._start(True))
+        self.bind_all("<Control-Return>", lambda _event: self._start(False))
+        self.bind_all("<F1>", lambda _event: self._show_about())
         self.after(120, self._poll_queue)
 
     def tr(self, key: str) -> str:
@@ -94,6 +139,16 @@ class LyricFixApp(tk.Tk if tk is not None else object):
         self.status_key = key
         self.status_suffix = suffix
         self.status_var.set(self._status_text())
+        colors = {
+            "status_processing": "#7C5CFF",
+            "status_done": "#66BB6A",
+            "status_failed": "#EF5350",
+            "self_test_ok": "#66BB6A",
+            "self_test_failed": "#EF5350",
+        }
+        label = self.ui.get("status_label")
+        if label is not None:
+            label.configure(foreground=colors.get(key, "#B0B0BC"))
 
     def _build_ui(self) -> None:
         self.title(f"{self.tr('app_title')} v{VERSION}")
@@ -201,10 +256,16 @@ class LyricFixApp(tk.Tk if tk is not None else object):
         run_button = ttk.Button(actions, text=self.tr("run_button"), command=lambda: self._start(False))
         run_button.pack(side=tk.LEFT, padx=(8, 0))
         self.ui["run_button"] = run_button
-        ttk.Button(actions, text=self.tr("self_test"), command=self._self_test).pack(side=tk.LEFT, padx=(8, 0))
+        self_test_button = ttk.Button(actions, text=self.tr("self_test"), command=self._self_test)
+        self_test_button.pack(side=tk.LEFT, padx=(8, 0))
         ttk.Button(actions, text=self.tr("clear_output"), command=self._clear_output).pack(side=tk.RIGHT)
+        Tooltip(preview_button, self.tr("tip_preview"))
+        Tooltip(run_button, self.tr("tip_run"))
+        Tooltip(self_test_button, self.tr("tip_self_test"))
 
-        ttk.Label(root, textvariable=self.status_var).pack(fill=tk.X, pady=(8, 2))
+        status_label = tk.Label(root, textvariable=self.status_var, anchor="w", foreground="#B0B0BC")
+        status_label.pack(fill=tk.X, pady=(8, 2))
+        self.ui["status_label"] = status_label
         progress = ttk.Progressbar(root, mode="determinate")
         progress.pack(fill=tk.X)
         self.ui["progress"] = progress
@@ -215,7 +276,44 @@ class LyricFixApp(tk.Tk if tk is not None else object):
 
         result_frame = ttk.Frame(notebook, padding=6)
         notebook.add(result_frame, text=self.tr("tab_result"))
-        result_text = tk.Text(result_frame, wrap=tk.WORD, height=12)
+
+        result_tools = ttk.Frame(result_frame)
+        result_tools.pack(fill=tk.X)
+        ttk.Label(result_tools, text=self.tr("result_files")).pack(side=tk.LEFT)
+        open_report_button = ttk.Button(
+            result_tools, text=self.tr("open_report"), command=self._open_report, state=tk.DISABLED
+        )
+        open_report_button.pack(side=tk.RIGHT)
+        self.ui["open_report_button"] = open_report_button
+
+        result_panes = ttk.PanedWindow(result_frame, orient=tk.VERTICAL)
+        result_panes.pack(fill=tk.BOTH, expand=True, pady=(6, 0))
+
+        tree_frame = ttk.Frame(result_panes)
+        result_panes.add(tree_frame, weight=2)
+        columns = ("path", "status", "format", "reason")
+        tree = ttk.Treeview(tree_frame, columns=columns, show="headings", height=8)
+        for key, heading, width in (
+            ("path", self.tr("col_path"), 420),
+            ("status", self.tr("col_status"), 110),
+            ("format", self.tr("col_format"), 80),
+            ("reason", self.tr("col_reason"), 300),
+        ):
+            tree.heading(key, text=heading)
+            tree.column(key, width=width, anchor=tk.W)
+        tree_scroll = ttk.Scrollbar(tree_frame, orient=tk.VERTICAL, command=tree.yview)
+        tree.configure(yscrollcommand=tree_scroll.set)
+        tree.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        tree_scroll.pack(side=tk.RIGHT, fill=tk.Y)
+        tree.bind("<<TreeviewSelect>>", lambda _event: self._on_result_select())
+        tree.tag_configure("error", foreground="#EF5350")
+        tree.tag_configure("fixed", foreground="#66BB6A")
+        tree.tag_configure("preview", foreground="#7C5CFF")
+        self.ui["result_tree"] = tree
+
+        summary_frame = ttk.Frame(result_panes)
+        result_panes.add(summary_frame, weight=1)
+        result_text = tk.Text(summary_frame, wrap=tk.WORD, height=8)
         result_text.pack(fill=tk.BOTH, expand=True)
         self.ui["result_text"] = result_text
 
@@ -263,14 +361,45 @@ class LyricFixApp(tk.Tk if tk is not None else object):
             about_frame,
             text=f"{self.tr('app_title')} v{VERSION}",
             font=("Segoe UI", 13, "bold"),
-        ).pack(pady=(4, 8))
+        ).pack(pady=(4, 6))
         ttk.Label(
             about_frame,
             text=self.tr("about_desc"),
-            wraplength=560,
+            wraplength=600,
             justify=tk.CENTER,
-        ).pack(pady=(0, 12))
+        ).pack(pady=(0, 10))
 
+        environment = (
+            f"Python {platform.python_version()} · {platform.system()} "
+            f"{platform.machine()} · {struct.calcsize('P') * 8}-bit"
+        )
+        ttk.Label(about_frame, text=f"{self.tr('about_environment')}: {environment}").pack()
+        ttk.Label(about_frame, text=f"{self.tr('about_features')}: {self.tr('about_features_text')}").pack(pady=(4, 10))
+
+        links = ttk.LabelFrame(about_frame, text=self.tr("about_links"), padding=8)
+        links.pack(fill=tk.X, pady=(4, 10))
+        ttk.Button(
+            links, text=self.tr("about_project"),
+            command=lambda: self._open_url("https://github.com/JujuMLQwQ/LyricFix"),
+        ).pack(side=tk.LEFT, padx=(0, 8))
+        ttk.Button(
+            links, text=self.tr("about_changelog"),
+            command=lambda: self._open_url("https://github.com/JujuMLQwQ/LyricFix/blob/main/CHANGELOG.md"),
+        ).pack(side=tk.LEFT, padx=(0, 8))
+        ttk.Button(
+            links, text=self.tr("about_release"),
+            command=lambda: self._open_url("https://github.com/JujuMLQwQ/LyricFix/releases"),
+        ).pack(side=tk.LEFT, padx=(0, 8))
+        ttk.Button(
+            links, text=self.tr("about_license"),
+            command=lambda: self._open_url("https://github.com/JujuMLQwQ/LyricFix/blob/main/LICENSE"),
+        ).pack(side=tk.LEFT)
+
+        if self.last_summary is not None:
+            self._populate_result_tree(self.last_summary)
+        report_button = self.ui.get("open_report_button")
+        if report_button is not None:
+            report_button.configure(state=tk.NORMAL if self.report_path and self.report_path.exists() else tk.DISABLED)
         self._write_text("result_text", self.last_result_text)
         self._write_text("before_text", self.last_before_text)
         self._write_text("after_text", self.last_after_text)
@@ -292,6 +421,15 @@ class LyricFixApp(tk.Tk if tk is not None else object):
             root.destroy()
         self._build_ui()
         self._on_mode_change()
+
+    def _show_about(self) -> None:
+        notebook = self.ui.get("notebook")
+        if notebook is None:
+            return
+        for index, tab in enumerate(notebook.tabs()):
+            if notebook.tab(tab, "text") in {self.tr("tab_about"), "About", "关于"}:
+                notebook.select(index)
+                return
 
     def _on_mode_change(self) -> None:
         enabled = self.mode_var.get() == "copy"
@@ -332,6 +470,16 @@ class LyricFixApp(tk.Tk if tk is not None else object):
         self.last_before_text = ""
         self.last_after_text = ""
         self.last_detail_text = ""
+        self.preview_items.clear()
+        self.report_path = None
+        self.last_summary = None
+        tree = self.ui.get("result_tree")
+        if tree is not None:
+            for row in tree.get_children():
+                tree.delete(row)
+        report_button = self.ui.get("open_report_button")
+        if report_button is not None:
+            report_button.configure(state=tk.DISABLED)
         self.log_lines.clear()
         for key in ("result_text", "before_text", "after_text", "preview_text", "log_text"):
             self._write_text(key, "")
@@ -463,6 +611,63 @@ class LyricFixApp(tk.Tk if tk is not None else object):
         else:
             webbrowser.open(str(self.log_path))
 
+    def _open_report(self) -> None:
+        if self.report_path is None or not self.report_path.exists():
+            return
+        if os.name == "nt":
+            os.startfile(str(self.report_path))  # type: ignore[attr-defined]
+        else:
+            webbrowser.open(str(self.report_path))
+
+    @staticmethod
+    def _open_url(url: str) -> None:
+        webbrowser.open(url)
+
+    def _on_result_select(self) -> None:
+        tree = self.ui.get("result_tree")
+        if tree is None:
+            return
+        selected = tree.selection()
+        if not selected:
+            return
+        item = self.preview_items.get(selected[0])
+        if item is None:
+            return
+        original = getattr(item, "original", "")
+        converted = getattr(item, "converted", "")
+        preview = getattr(item, "preview", "")
+        path = getattr(item, "path", "")
+        no_preview = self.tr("no_preview")
+        self.last_before_text = original
+        self.last_after_text = converted
+        self.last_preview_text = preview or no_preview
+        self._write_text("before_text", self.last_before_text)
+        self._write_text("after_text", self.last_after_text)
+        self._write_text("preview_text", self.last_preview_text)
+        self._set_status(self.status_key, path)
+
+    def _populate_result_tree(self, summary: RunSummary) -> None:
+        tree = self.ui.get("result_tree")
+        if tree is None:
+            return
+        for row in tree.get_children():
+            tree.delete(row)
+        self.preview_items.clear()
+        for item in summary.results:
+            tags = ()
+            if item.status == "error":
+                tags = ("error",)
+            elif item.status in {"fixed_inplace", "fixed_copy"}:
+                tags = ("fixed",)
+            elif item.status == "preview":
+                tags = ("preview",)
+            iid = tree.insert(
+                "", tk.END,
+                values=(item.path, item.status, item.format, item.reason),
+                tags=tags,
+            )
+            self.preview_items[iid] = item
+
     def _on_done(self, summary: RunSummary) -> None:
         self.running = False
         for key in ("preview_button", "run_button"):
@@ -506,6 +711,15 @@ class LyricFixApp(tk.Tk if tk is not None else object):
             for item in summary.results
         )
         self.last_detail_text = "\n".join(details)
+
+        self.last_summary = summary
+        self._populate_result_tree(summary)
+
+        if summary.report_path:
+            self.report_path = Path(summary.report_path)
+        report_button = self.ui.get("open_report_button")
+        if report_button is not None:
+            report_button.configure(state=tk.NORMAL if self.report_path and self.report_path.exists() else tk.DISABLED)
         self._set_status("status_done")
 
     def _on_error(self, message: str) -> None:
