@@ -6,6 +6,14 @@ Version history for LyricFix. It is purpose-built to fix messy, corrupted, or pr
 
 ---
 
+## v0.3.0
+
+- Fully refactored the GUI: modern card layout, dark / light themes, consistent typography and spacing.
+- Reordered tabs into Run Setup / Changes / Results / Log / About / Changelog.
+- Fixed state loss after language or theme switching; file results and preview content are preserved.
+- Improved status colors, button hierarchy, and tree readability.
+- Bumped version to 0.3.0; bilingual README, bilingual changelog, and in-app changelog are synchronized.
+
 ## v0.2.0
 
 - Added Simplified Chinese / English runtime switching in the GUI; summary text switches with the UI.

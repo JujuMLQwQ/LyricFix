@@ -1,4 +1,4 @@
-"""Tkinter 图形界面入口：中英双语 + 日志页。"""
+"""Tkinter 图形界面入口：现代主题、双语、日志与更新日志。"""
 
 from __future__ import annotations
 
@@ -26,6 +26,37 @@ from .logging_utils import configure_logging
 from .models import RunOptions, RunSummary
 from .version import APP_NAME, VERSION
 
+THEMES = {
+    "dark": {
+        "bg": "#101116",
+        "header": "#171923",
+        "surface": "#1B1E2A",
+        "surface2": "#232736",
+        "border": "#343A4F",
+        "text": "#ECECF4",
+        "muted": "#9AA0B5",
+        "accent": "#7C5CFF",
+        "accent_hover": "#8F76FF",
+        "success": "#66BB6A",
+        "error": "#EF5350",
+        "warning": "#F5A524",
+    },
+    "light": {
+        "bg": "#F4F6FB",
+        "header": "#FFFFFF",
+        "surface": "#FFFFFF",
+        "surface2": "#EEF1F8",
+        "border": "#D5D9E6",
+        "text": "#202335",
+        "muted": "#6B7085",
+        "accent": "#6D4AFF",
+        "accent_hover": "#805FFF",
+        "success": "#2E7D32",
+        "error": "#C62828",
+        "warning": "#A16207",
+    },
+}
+
 
 def resource_path(name: str) -> Path:
     """返回包内资源路径，兼容源码运行与 PyInstaller 冻结运行。"""
@@ -40,7 +71,7 @@ def resource_path(name: str) -> Path:
 
 
 class Tooltip:
-    """轻量悬浮提示，避免增加第三方依赖。"""
+    """轻量悬浮提示。"""
 
     def __init__(self, widget: object, text: str) -> None:
         if tk is None:
@@ -85,15 +116,18 @@ class LyricFixApp(tk.Tk if tk is not None else object):
         if icon_path.exists():
             try:
                 self.iconbitmap(str(icon_path))
-            except Exception:  # noqa: BLE001 - 非 Windows 或缺图标时不影响启动
+            except Exception:  # noqa: BLE001
                 pass
-        self.geometry("1080x760")
-        self.minsize(940, 640)
+        self.title(f"{APP_NAME} v{VERSION}")
+        self.geometry("1180x820")
+        self.minsize(1020, 680)
 
         self.queue: queue.Queue = queue.Queue()
         self.worker: Optional[threading.Thread] = None
         self.running = False
         self.current_lang = "zh"
+        self.theme = "dark"
+        self.style = ttk.Style(self)
         self.log_path = Path.cwd() / "lyricfix.log"
         self.log_lines: list[str] = []
         self.last_result_text = ""
@@ -120,13 +154,17 @@ class LyricFixApp(tk.Tk if tk is not None else object):
         self.overwrite_var = tk.BooleanVar(value=False)
         self.status_var = tk.StringVar(value=self.tr("status_ready"))
 
-        self.ui: dict[str, object] = {}
+        self.ui: Dict[str, object] = {}
         self._build_ui()
         self._on_mode_change()
         self.bind_all("<Control-p>", lambda _event: self._start(True))
         self.bind_all("<Control-Return>", lambda _event: self._start(False))
         self.bind_all("<F1>", lambda _event: self._show_about())
         self.after(120, self._poll_queue)
+
+    @property
+    def colors(self) -> Dict[str, str]:
+        return THEMES[self.theme]
 
     def tr(self, key: str) -> str:
         return tr(key, self.current_lang)
@@ -139,21 +177,71 @@ class LyricFixApp(tk.Tk if tk is not None else object):
         self.status_key = key
         self.status_suffix = suffix
         self.status_var.set(self._status_text())
-        colors = {
-            "status_processing": "#7C5CFF",
-            "status_done": "#66BB6A",
-            "status_failed": "#EF5350",
-            "self_test_ok": "#66BB6A",
-            "self_test_failed": "#EF5350",
+        colors = self.colors
+        mapping = {
+            "status_processing": colors["accent"],
+            "status_done": colors["success"],
+            "status_failed": colors["error"],
+            "self_test_ok": colors["success"],
+            "self_test_failed": colors["error"],
         }
         label = self.ui.get("status_label")
         if label is not None:
-            label.configure(foreground=colors.get(key, "#B0B0BC"))
+            label.configure(foreground=mapping.get(key, colors["muted"]))
+
+    def _apply_theme(self) -> None:
+        c = self.colors
+        self.configure(bg=c["bg"])
+        self.style.theme_use("clam")
+        self.style.configure(".", font=("Segoe UI", 10), background=c["bg"], foreground=c["text"])
+        self.style.configure("Root.TFrame", background=c["bg"])
+        self.style.configure("Header.TFrame", background=c["header"])
+        self.style.configure("Card.TLabelframe", background=c["surface"], foreground=c["text"], bordercolor=c["border"])
+        self.style.configure("Card.TLabelframe.Label", background=c["surface"], foreground=c["text"])
+        self.style.configure("TFrame", background=c["bg"])
+        self.style.configure("TLabel", background=c["bg"], foreground=c["text"])
+        self.style.configure("Header.TLabel", background=c["header"], foreground=c["text"])
+        self.style.configure("Muted.TLabel", background=c["bg"], foreground=c["muted"])
+        self.style.configure("HeaderMuted.TLabel", background=c["header"], foreground=c["muted"])
+        self.style.configure("TEntry", fieldbackground=c["surface2"], foreground=c["text"], bordercolor=c["border"], insertcolor=c["text"], padding=6)
+        self.style.configure("TCombobox", fieldbackground=c["surface2"], foreground=c["text"], bordercolor=c["border"], padding=5)
+        self.style.configure("TRadiobutton", background=c["bg"], foreground=c["text"])
+        self.style.configure("TCheckbutton", background=c["bg"], foreground=c["text"])
+        self.style.configure("TButton", background=c["surface2"], foreground=c["text"], bordercolor=c["border"], padding=(10, 6))
+        self.style.map("TButton", background=[("active", c["border"])], foreground=[("disabled", c["muted"])])
+        self.style.configure("Accent.TButton", background=c["accent"], foreground="#FFFFFF", bordercolor=c["accent"], padding=(12, 7))
+        self.style.map("Accent.TButton", background=[("active", c["accent_hover"])])
+        self.style.configure("TNotebook", background=c["bg"], bordercolor=c["border"], tabmargins=(4, 8, 4, 0))
+        self.style.configure(
+            "TNotebook.Tab",
+            background=c["surface2"],
+            foreground=c["muted"],
+            bordercolor=c["border"],
+            padding=(14, 8),
+        )
+        self.style.map(
+            "TNotebook.Tab",
+            background=[("selected", c["surface"]), ("active", c["border"])],
+            foreground=[("selected", c["text"])],
+        )
+        self.style.configure("Treeview", background=c["surface2"], fieldbackground=c["surface2"], foreground=c["text"], bordercolor=c["border"], rowheight=26)
+        self.style.configure("Treeview.Heading", background=c["surface"], foreground=c["text"], bordercolor=c["border"], padding=(8, 6))
+        self.style.map("Treeview", background=[("selected", c["accent"])], foreground=[("selected", "#FFFFFF")])
+        self.style.configure("TProgressbar", background=c["accent"], troughcolor=c["surface2"], bordercolor=c["border"])
+
+    def _rebuild_ui(self) -> None:
+        root = self.ui.get("root")
+        if root is not None:
+            root.destroy()
+        self._build_ui()
+        self._on_mode_change()
 
     def _build_ui(self) -> None:
-        self.title(f"{self.tr('app_title')} v{VERSION}")
+        self._apply_theme()
+        c = self.colors
         self.ui.clear()
-        root = ttk.Frame(self, padding=12)
+
+        root = ttk.Frame(self, style="Root.TFrame")
         root.pack(fill=tk.BOTH, expand=True)
         self.ui["root"] = root
 
@@ -162,252 +250,68 @@ class LyricFixApp(tk.Tk if tk is not None else object):
         if logo_path.exists():
             try:
                 self.logo_photo = tk.PhotoImage(file=str(logo_path)).subsample(8, 8)
-            except Exception:  # noqa: BLE001 - 图标异常不应阻止 GUI
+            except Exception:  # noqa: BLE001
                 self.logo_photo = None
 
-        header = ttk.Frame(root)
-        header.pack(fill=tk.X, pady=(0, 8))
+        header = ttk.Frame(root, style="Header.TFrame", padding=(16, 12))
+        header.pack(fill=tk.X)
         if self.logo_photo is not None:
-            ttk.Label(header, image=self.logo_photo).pack(side=tk.LEFT)
-        header_text = ttk.Frame(header)
-        header_text.pack(side=tk.LEFT, padx=8)
+            ttk.Label(header, image=self.logo_photo, style="Header.TLabel").pack(side=tk.LEFT)
+        header_text = ttk.Frame(header, style="Header.TFrame")
+        header_text.pack(side=tk.LEFT, padx=(12, 0))
         ttk.Label(
             header_text,
             text=f"{self.tr('app_title')} v{VERSION}",
-            font=("Segoe UI", 14, "bold"),
+            style="Header.TLabel",
+            font=("Segoe UI", 15, "bold"),
         ).pack(anchor="w")
-        ttk.Label(
-            header_text,
-            text=self.tr("app_subtitle"),
-            foreground="#8A8A9A",
-        ).pack(anchor="w")
+        ttk.Label(header_text, text=self.tr("app_subtitle"), style="HeaderMuted.TLabel").pack(anchor="w")
 
-        paths = ttk.LabelFrame(root, text=self.tr("paths_title"), padding=10)
-        paths.pack(fill=tk.X)
-        self.ui["paths"] = paths
-
-        ttk.Label(paths, text=self.tr("input_dir")).grid(row=0, column=0, sticky="w")
-        ttk.Entry(paths, textvariable=self.input_var).grid(row=0, column=1, sticky="ew", padx=6)
-        ttk.Button(paths, text=self.tr("browse"), command=self._pick_input).grid(row=0, column=2)
-
-        modes = ttk.Frame(paths)
-        modes.grid(row=1, column=0, columnspan=3, sticky="w", pady=(10, 4))
-        for text, value in (
-            (self.tr("preview"), "preview"),
-            (self.tr("inplace"), "inplace"),
-            (self.tr("copy"), "copy"),
-        ):
-            ttk.Radiobutton(
-                modes, text=text, value=value, variable=self.mode_var,
-                command=self._on_mode_change,
-            ).pack(side=tk.LEFT, padx=(0, 16))
-
-        ttk.Label(paths, text=self.tr("output_dir")).grid(row=2, column=0, sticky="w")
-        output_entry = ttk.Entry(paths, textvariable=self.output_var)
-        output_entry.grid(row=2, column=1, sticky="ew", padx=6)
-        self.ui["output_entry"] = output_entry
-        output_button = ttk.Button(paths, text=self.tr("browse"), command=self._pick_output)
-        output_button.grid(row=2, column=2)
-        self.ui["output_button"] = output_button
-
-        ttk.Label(paths, text=self.tr("backup_dir")).grid(row=3, column=0, sticky="w", pady=(6, 0))
-        ttk.Entry(paths, textvariable=self.backup_var).grid(row=3, column=1, sticky="ew", padx=6, pady=(6, 0))
-        ttk.Button(paths, text=self.tr("browse"), command=self._pick_backup).grid(row=3, column=2, pady=(6, 0))
-
-        ttk.Label(paths, text=self.tr("language")).grid(row=4, column=0, sticky="w", pady=(8, 0))
+        header_actions = ttk.Frame(header, style="Header.TFrame")
+        header_actions.pack(side=tk.RIGHT)
+        theme_text = self.tr("theme_light") if self.theme == "dark" else self.tr("theme_dark")
+        theme_button = ttk.Button(header_actions, text=theme_text, command=self._toggle_theme)
+        theme_button.pack(side=tk.LEFT, padx=(0, 8))
         lang_combo = ttk.Combobox(
-            paths, textvariable=self.lang_var,
+            header_actions,
+            textvariable=self.lang_var,
             values=[LANGUAGES["zh"], LANGUAGES["en"]],
-            state="readonly", width=14,
+            state="readonly",
+            width=12,
         )
         lang_combo.set(LANGUAGES[self.current_lang])
-        lang_combo.grid(row=4, column=1, sticky="w", padx=6, pady=(8, 0))
+        lang_combo.pack(side=tk.LEFT)
         lang_combo.bind("<<ComboboxSelected>>", lambda _event: self._on_language_change())
         self.ui["lang_combo"] = lang_combo
 
-        paths.columnconfigure(1, weight=1)
-
-        options = ttk.LabelFrame(root, text=self.tr("options_title"), padding=10)
-        options.pack(fill=tk.X, pady=(10, 0))
-
-        ttk.Label(options, text=self.tr("precision")).grid(row=0, column=0, sticky="w")
-        ttk.Combobox(options, textvariable=self.precision_var, values=("2", "3"), state="readonly", width=6).grid(
-            row=0, column=1, sticky="w", padx=(6, 18)
-        )
-        ttk.Label(options, text=self.tr("encoding")).grid(row=0, column=2, sticky="w")
-        ttk.Combobox(
-            options, textvariable=self.encoding_var,
-            values=("utf-8", "utf-8-sig", "gb18030"), state="readonly", width=12,
-        ).grid(row=0, column=3, sticky="w", padx=(6, 18))
-        ttk.Label(options, text=self.tr("line_ending")).grid(row=0, column=4, sticky="w")
-        ttk.Combobox(
-            options, textvariable=self.line_ending_var,
-            values=("lf", "crlf"), state="readonly", width=8,
-        ).grid(row=0, column=5, sticky="w", padx=6)
-
-        ttk.Checkbutton(options, text=self.tr("drop_credits"), variable=self.drop_credits_var).grid(
-            row=1, column=0, columnspan=2, sticky="w", pady=(8, 0)
-        )
-        ttk.Checkbutton(options, text=self.tr("keep_source_meta"), variable=self.keep_source_var).grid(
-            row=1, column=2, columnspan=2, sticky="w", pady=(8, 0)
-        )
-        ttk.Checkbutton(options, text=self.tr("overwrite_output"), variable=self.overwrite_var).grid(
-            row=1, column=4, columnspan=2, sticky="w", pady=(8, 0)
-        )
-
-        actions = ttk.Frame(root)
-        actions.pack(fill=tk.X, pady=(10, 0))
-        preview_button = ttk.Button(actions, text=self.tr("preview_button"), command=lambda: self._start(True))
-        preview_button.pack(side=tk.LEFT)
-        self.ui["preview_button"] = preview_button
-        run_button = ttk.Button(actions, text=self.tr("run_button"), command=lambda: self._start(False))
-        run_button.pack(side=tk.LEFT, padx=(8, 0))
-        self.ui["run_button"] = run_button
-        self_test_button = ttk.Button(actions, text=self.tr("self_test"), command=self._self_test)
-        self_test_button.pack(side=tk.LEFT, padx=(8, 0))
-        ttk.Button(actions, text=self.tr("clear_output"), command=self._clear_output).pack(side=tk.RIGHT)
-        Tooltip(preview_button, self.tr("tip_preview"))
-        Tooltip(run_button, self.tr("tip_run"))
-        Tooltip(self_test_button, self.tr("tip_self_test"))
-
-        status_label = tk.Label(root, textvariable=self.status_var, anchor="w", foreground="#B0B0BC")
-        status_label.pack(fill=tk.X, pady=(8, 2))
-        self.ui["status_label"] = status_label
-        progress = ttk.Progressbar(root, mode="determinate")
-        progress.pack(fill=tk.X)
-        self.ui["progress"] = progress
-
-        notebook = ttk.Notebook(root)
-        notebook.pack(fill=tk.BOTH, expand=True, pady=(10, 0))
+        main = ttk.Frame(root, style="Root.TFrame", padding=(16, 10, 16, 4))
+        main.pack(fill=tk.BOTH, expand=True)
+        notebook = ttk.Notebook(main)
+        notebook.pack(fill=tk.BOTH, expand=True)
         self.ui["notebook"] = notebook
 
-        result_frame = ttk.Frame(notebook, padding=6)
-        notebook.add(result_frame, text=self.tr("tab_result"))
+        self._build_settings_tab(notebook)
+        self._build_preview_tab(notebook)
+        self._build_results_tab(notebook)
+        self._build_log_tab(notebook)
+        self._build_about_tab(notebook)
+        self._build_changelog_tab(notebook)
 
-        result_tools = ttk.Frame(result_frame)
-        result_tools.pack(fill=tk.X)
-        ttk.Label(result_tools, text=self.tr("result_files")).pack(side=tk.LEFT)
-        open_report_button = ttk.Button(
-            result_tools, text=self.tr("open_report"), command=self._open_report, state=tk.DISABLED
+        footer = ttk.Frame(root, style="Header.TFrame", padding=(16, 8))
+        footer.pack(fill=tk.X)
+        status_label = tk.Label(
+            footer,
+            textvariable=self.status_var,
+            anchor="w",
+            bg=c["header"],
+            fg=c["muted"],
+            font=("Segoe UI", 9),
         )
-        open_report_button.pack(side=tk.RIGHT)
-        self.ui["open_report_button"] = open_report_button
-
-        result_panes = ttk.PanedWindow(result_frame, orient=tk.VERTICAL)
-        result_panes.pack(fill=tk.BOTH, expand=True, pady=(6, 0))
-
-        tree_frame = ttk.Frame(result_panes)
-        result_panes.add(tree_frame, weight=2)
-        columns = ("path", "status", "format", "reason")
-        tree = ttk.Treeview(tree_frame, columns=columns, show="headings", height=8)
-        for key, heading, width in (
-            ("path", self.tr("col_path"), 420),
-            ("status", self.tr("col_status"), 110),
-            ("format", self.tr("col_format"), 80),
-            ("reason", self.tr("col_reason"), 300),
-        ):
-            tree.heading(key, text=heading)
-            tree.column(key, width=width, anchor=tk.W)
-        tree_scroll = ttk.Scrollbar(tree_frame, orient=tk.VERTICAL, command=tree.yview)
-        tree.configure(yscrollcommand=tree_scroll.set)
-        tree.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
-        tree_scroll.pack(side=tk.RIGHT, fill=tk.Y)
-        tree.bind("<<TreeviewSelect>>", lambda _event: self._on_result_select())
-        tree.tag_configure("error", foreground="#EF5350")
-        tree.tag_configure("fixed", foreground="#66BB6A")
-        tree.tag_configure("preview", foreground="#7C5CFF")
-        self.ui["result_tree"] = tree
-
-        summary_frame = ttk.Frame(result_panes)
-        result_panes.add(summary_frame, weight=1)
-        result_text = tk.Text(summary_frame, wrap=tk.WORD, height=8)
-        result_text.pack(fill=tk.BOTH, expand=True)
-        self.ui["result_text"] = result_text
-
-        preview_frame = ttk.Frame(notebook, padding=6)
-        notebook.add(preview_frame, text=self.tr("tab_preview"))
-
-        panes = ttk.PanedWindow(preview_frame, orient=tk.HORIZONTAL)
-        panes.pack(fill=tk.BOTH, expand=True)
-
-        before_pane = ttk.Frame(panes)
-        after_pane = ttk.Frame(panes)
-        panes.add(before_pane, weight=1)
-        panes.add(after_pane, weight=1)
-
-        ttk.Label(before_pane, text=self.tr("tab_before")).pack(anchor="w")
-        before_text = tk.Text(before_pane, wrap=tk.NONE, height=10)
-        before_text.pack(fill=tk.BOTH, expand=True, pady=(4, 0))
-        self.ui["before_text"] = before_text
-
-        ttk.Label(after_pane, text=self.tr("tab_after")).pack(anchor="w")
-        after_text = tk.Text(after_pane, wrap=tk.NONE, height=10)
-        after_text.pack(fill=tk.BOTH, expand=True, pady=(4, 0))
-        self.ui["after_text"] = after_text
-
-        ttk.Label(preview_frame, text=self.tr("tab_diff")).pack(anchor="w", pady=(6, 0))
-        preview_text = tk.Text(preview_frame, wrap=tk.NONE, height=8)
-        preview_text.pack(fill=tk.BOTH, expand=True, pady=(4, 0))
-        self.ui["preview_text"] = preview_text
-
-        log_frame = ttk.Frame(notebook, padding=6)
-        notebook.add(log_frame, text=self.tr("tab_log"))
-        log_tools = ttk.Frame(log_frame)
-        log_tools.pack(fill=tk.X)
-        ttk.Button(log_tools, text=self.tr("refresh_log"), command=self._refresh_log).pack(side=tk.LEFT)
-        ttk.Button(log_tools, text=self.tr("open_log"), command=self._open_log).pack(side=tk.LEFT, padx=(8, 0))
-        log_text = tk.Text(log_frame, wrap=tk.WORD, height=12)
-        log_text.pack(fill=tk.BOTH, expand=True, pady=(6, 0))
-        self.ui["log_text"] = log_text
-
-        about_frame = ttk.Frame(notebook, padding=10)
-        notebook.add(about_frame, text=self.tr("tab_about"))
-        if self.logo_photo is not None:
-            ttk.Label(about_frame, image=self.logo_photo).pack(pady=(10, 4))
-        ttk.Label(
-            about_frame,
-            text=f"{self.tr('app_title')} v{VERSION}",
-            font=("Segoe UI", 13, "bold"),
-        ).pack(pady=(4, 6))
-        ttk.Label(
-            about_frame,
-            text=self.tr("about_desc"),
-            wraplength=600,
-            justify=tk.CENTER,
-        ).pack(pady=(0, 10))
-
-        environment = (
-            f"Python {platform.python_version()} · {platform.system()} "
-            f"{platform.machine()} · {struct.calcsize('P') * 8}-bit"
-        )
-        ttk.Label(about_frame, text=f"{self.tr('about_environment')}: {environment}").pack()
-        ttk.Label(about_frame, text=f"{self.tr('about_features')}: {self.tr('about_features_text')}").pack(pady=(4, 10))
-
-        links = ttk.LabelFrame(about_frame, text=self.tr("about_links"), padding=8)
-        links.pack(fill=tk.X, pady=(4, 10))
-        ttk.Button(
-            links, text=self.tr("about_project"),
-            command=lambda: self._open_url("https://github.com/JujuMLQwQ/LyricFix"),
-        ).pack(side=tk.LEFT, padx=(0, 8))
-        ttk.Button(
-            links, text=self.tr("about_changelog"),
-            command=lambda: self._open_url("https://github.com/JujuMLQwQ/LyricFix/blob/main/CHANGELOG.md"),
-        ).pack(side=tk.LEFT, padx=(0, 8))
-        ttk.Button(
-            links, text=self.tr("about_release"),
-            command=lambda: self._open_url("https://github.com/JujuMLQwQ/LyricFix/releases"),
-        ).pack(side=tk.LEFT, padx=(0, 8))
-        ttk.Button(
-            links, text=self.tr("about_license"),
-            command=lambda: self._open_url("https://github.com/JujuMLQwQ/LyricFix/blob/main/LICENSE"),
-        ).pack(side=tk.LEFT)
-
-        changelog_frame = ttk.Frame(notebook, padding=6)
-        notebook.add(changelog_frame, text=self.tr("tab_changelog"))
-        changelog_text = tk.Text(changelog_frame, wrap=tk.WORD, height=12)
-        changelog_text.pack(fill=tk.BOTH, expand=True)
-        self.ui["changelog_text"] = changelog_text
-        self._load_changelog()
+        status_label.pack(fill=tk.X)
+        self.ui["status_label"] = status_label
+        progress = ttk.Progressbar(footer, mode="determinate")
+        progress.pack(fill=tk.X, pady=(4, 0))
+        self.ui["progress"] = progress
 
         if self.last_summary is not None:
             self._populate_result_tree(self.last_summary)
@@ -421,6 +325,221 @@ class LyricFixApp(tk.Tk if tk is not None else object):
         self._write_text("log_text", "\n".join(self.log_lines))
         self._set_status(self.status_key, self.status_suffix)
 
+    def _build_settings_tab(self, notebook: ttk.Notebook) -> None:
+        frame = ttk.Frame(notebook, padding=14)
+        notebook.add(frame, text=self.tr("tab_settings"))
+        frame.columnconfigure(0, weight=3)
+        frame.columnconfigure(1, weight=2)
+        frame.rowconfigure(0, weight=1)
+
+        paths = ttk.LabelFrame(frame, text=self.tr("paths_title"), style="Card.TLabelframe", padding=14)
+        paths.grid(row=0, column=0, sticky="nsew", padx=(0, 8))
+        for row in range(5):
+            paths.rowconfigure(row, weight=0)
+        paths.columnconfigure(1, weight=1)
+
+        ttk.Label(paths, text=self.tr("input_dir")).grid(row=0, column=0, sticky="w")
+        ttk.Entry(paths, textvariable=self.input_var).grid(row=0, column=1, sticky="ew", padx=8, pady=4)
+        ttk.Button(paths, text=self.tr("browse"), command=self._pick_input).grid(row=0, column=2)
+
+        modes = ttk.Frame(paths)
+        modes.grid(row=1, column=0, columnspan=3, sticky="w", pady=(12, 4))
+        for text, value in (
+            (self.tr("preview"), "preview"),
+            (self.tr("inplace"), "inplace"),
+            (self.tr("copy"), "copy"),
+        ):
+            ttk.Radiobutton(modes, text=text, value=value, variable=self.mode_var, command=self._on_mode_change).pack(
+                side=tk.LEFT, padx=(0, 18)
+            )
+
+        ttk.Label(paths, text=self.tr("output_dir")).grid(row=2, column=0, sticky="w")
+        output_entry = ttk.Entry(paths, textvariable=self.output_var)
+        output_entry.grid(row=2, column=1, sticky="ew", padx=8, pady=4)
+        self.ui["output_entry"] = output_entry
+        output_button = ttk.Button(paths, text=self.tr("browse"), command=self._pick_output)
+        output_button.grid(row=2, column=2)
+        self.ui["output_button"] = output_button
+
+        ttk.Label(paths, text=self.tr("backup_dir")).grid(row=3, column=0, sticky="w")
+        ttk.Entry(paths, textvariable=self.backup_var).grid(row=3, column=1, sticky="ew", padx=8, pady=4)
+        ttk.Button(paths, text=self.tr("browse"), command=self._pick_backup).grid(row=3, column=2)
+
+        ttk.Label(paths, text=self.tr("about_desc"), style="Muted.TLabel", wraplength=520, justify=tk.LEFT).grid(
+            row=4, column=0, columnspan=3, sticky="w", pady=(14, 0)
+        )
+
+        options = ttk.LabelFrame(frame, text=self.tr("options_title"), style="Card.TLabelframe", padding=14)
+        options.grid(row=0, column=1, sticky="nsew")
+        ttk.Label(options, text=self.tr("precision")).grid(row=0, column=0, sticky="w")
+        ttk.Combobox(options, textvariable=self.precision_var, values=("2", "3"), state="readonly", width=6).grid(
+            row=0, column=1, sticky="w", padx=(8, 16)
+        )
+        ttk.Label(options, text=self.tr("encoding")).grid(row=1, column=0, sticky="w", pady=(8, 0))
+        ttk.Combobox(
+            options, textvariable=self.encoding_var,
+            values=("utf-8", "utf-8-sig", "gb18030"), state="readonly", width=13,
+        ).grid(row=1, column=1, sticky="w", padx=(8, 16), pady=(8, 0))
+        ttk.Label(options, text=self.tr("line_ending")).grid(row=2, column=0, sticky="w", pady=(8, 0))
+        ttk.Combobox(
+            options, textvariable=self.line_ending_var,
+            values=("lf", "crlf"), state="readonly", width=8,
+        ).grid(row=2, column=1, sticky="w", padx=(8, 16), pady=(8, 0))
+        ttk.Checkbutton(options, text=self.tr("drop_credits"), variable=self.drop_credits_var).grid(
+            row=3, column=0, columnspan=2, sticky="w", pady=(14, 0)
+        )
+        ttk.Checkbutton(options, text=self.tr("keep_source_meta"), variable=self.keep_source_var).grid(
+            row=4, column=0, columnspan=2, sticky="w", pady=(6, 0)
+        )
+        ttk.Checkbutton(options, text=self.tr("overwrite_output"), variable=self.overwrite_var).grid(
+            row=5, column=0, columnspan=2, sticky="w", pady=(6, 0)
+        )
+
+        actions = ttk.Frame(frame)
+        actions.grid(row=1, column=0, columnspan=2, sticky="w", pady=(14, 0))
+        preview_button = ttk.Button(actions, text=self.tr("preview_button"), command=lambda: self._start(True), style="Accent.TButton")
+        preview_button.pack(side=tk.LEFT)
+        self.ui["preview_button"] = preview_button
+        run_button = ttk.Button(actions, text=self.tr("run_button"), command=lambda: self._start(False))
+        run_button.pack(side=tk.LEFT, padx=(8, 0))
+        self.ui["run_button"] = run_button
+        self_test_button = ttk.Button(actions, text=self.tr("self_test"), command=self._self_test)
+        self_test_button.pack(side=tk.LEFT, padx=(8, 0))
+        ttk.Button(actions, text=self.tr("clear_output"), command=self._clear_output).pack(side=tk.LEFT, padx=(8, 0))
+        Tooltip(preview_button, self.tr("tip_preview"))
+        Tooltip(run_button, self.tr("tip_run"))
+        Tooltip(self_test_button, self.tr("tip_self_test"))
+
+    def _build_preview_tab(self, notebook: ttk.Notebook) -> None:
+        frame = ttk.Frame(notebook, padding=12)
+        notebook.add(frame, text=self.tr("tab_preview"))
+        panes = ttk.PanedWindow(frame, orient=tk.HORIZONTAL)
+        panes.pack(fill=tk.BOTH, expand=True)
+
+        before_pane = ttk.Frame(panes, padding=8)
+        after_pane = ttk.Frame(panes, padding=8)
+        panes.add(before_pane, weight=1)
+        panes.add(after_pane, weight=1)
+
+        ttk.Label(before_pane, text=self.tr("tab_before"), font=("Segoe UI", 11, "bold")).pack(anchor="w")
+        before_text = tk.Text(
+            before_pane, wrap=tk.NONE, height=10, bg=self.colors["surface2"], fg=self.colors["text"],
+            insertbackground=self.colors["text"], relief=tk.FLAT, borderwidth=1,
+        )
+        before_text.pack(fill=tk.BOTH, expand=True, pady=(6, 0))
+        self.ui["before_text"] = before_text
+
+        ttk.Label(after_pane, text=self.tr("tab_after"), font=("Segoe UI", 11, "bold")).pack(anchor="w")
+        after_text = tk.Text(
+            after_pane, wrap=tk.NONE, height=10, bg=self.colors["surface2"], fg=self.colors["text"],
+            insertbackground=self.colors["text"], relief=tk.FLAT, borderwidth=1,
+        )
+        after_text.pack(fill=tk.BOTH, expand=True, pady=(6, 0))
+        self.ui["after_text"] = after_text
+
+        ttk.Label(frame, text=self.tr("tab_diff"), font=("Segoe UI", 11, "bold")).pack(anchor="w", pady=(10, 0))
+        diff_text = tk.Text(
+            frame, wrap=tk.NONE, height=7, bg=self.colors["surface2"], fg=self.colors["text"],
+            insertbackground=self.colors["text"], relief=tk.FLAT, borderwidth=1,
+        )
+        diff_text.pack(fill=tk.BOTH, expand=True, pady=(6, 0))
+        self.ui["preview_text"] = diff_text
+
+    def _build_results_tab(self, notebook: ttk.Notebook) -> None:
+        frame = ttk.Frame(notebook, padding=12)
+        notebook.add(frame, text=self.tr("tab_result"))
+        tools = ttk.Frame(frame)
+        tools.pack(fill=tk.X)
+        ttk.Label(tools, text=self.tr("result_files"), font=("Segoe UI", 11, "bold")).pack(side=tk.LEFT)
+        open_report_button = ttk.Button(tools, text=self.tr("open_report"), command=self._open_report, state=tk.DISABLED)
+        open_report_button.pack(side=tk.RIGHT)
+        self.ui["open_report_button"] = open_report_button
+
+        panes = ttk.PanedWindow(frame, orient=tk.VERTICAL)
+        panes.pack(fill=tk.BOTH, expand=True, pady=(8, 0))
+        tree_frame = ttk.Frame(panes)
+        panes.add(tree_frame, weight=2)
+        columns = ("path", "status", "format", "reason")
+        tree = ttk.Treeview(tree_frame, columns=columns, show="headings", height=8)
+        for key, heading, width in (
+            ("path", self.tr("col_path"), 420),
+            ("status", self.tr("col_status"), 120),
+            ("format", self.tr("col_format"), 80),
+            ("reason", self.tr("col_reason"), 280),
+        ):
+            tree.heading(key, text=heading)
+            tree.column(key, width=width, anchor=tk.W)
+        scroll = ttk.Scrollbar(tree_frame, orient=tk.VERTICAL, command=tree.yview)
+        tree.configure(yscrollcommand=scroll.set)
+        tree.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        scroll.pack(side=tk.RIGHT, fill=tk.Y)
+        tree.bind("<<TreeviewSelect>>", lambda _event: self._on_result_select())
+        tree.tag_configure("error", foreground=self.colors["error"])
+        tree.tag_configure("fixed", foreground=self.colors["success"])
+        tree.tag_configure("preview", foreground=self.colors["accent"])
+        self.ui["result_tree"] = tree
+
+        summary_frame = ttk.Frame(panes)
+        panes.add(summary_frame, weight=1)
+        result_text = tk.Text(
+            summary_frame, wrap=tk.WORD, height=8, bg=self.colors["surface2"], fg=self.colors["text"],
+            insertbackground=self.colors["text"], relief=tk.FLAT, borderwidth=1,
+        )
+        result_text.pack(fill=tk.BOTH, expand=True)
+        self.ui["result_text"] = result_text
+
+    def _build_log_tab(self, notebook: ttk.Notebook) -> None:
+        frame = ttk.Frame(notebook, padding=12)
+        notebook.add(frame, text=self.tr("tab_log"))
+        tools = ttk.Frame(frame)
+        tools.pack(fill=tk.X)
+        ttk.Button(tools, text=self.tr("refresh_log"), command=self._refresh_log).pack(side=tk.LEFT)
+        ttk.Button(tools, text=self.tr("open_log"), command=self._open_log).pack(side=tk.LEFT, padx=(8, 0))
+        log_text = tk.Text(
+            frame, wrap=tk.WORD, height=12, bg=self.colors["surface2"], fg=self.colors["text"],
+            insertbackground=self.colors["text"], relief=tk.FLAT, borderwidth=1,
+        )
+        log_text.pack(fill=tk.BOTH, expand=True, pady=(8, 0))
+        self.ui["log_text"] = log_text
+
+    def _build_about_tab(self, notebook: ttk.Notebook) -> None:
+        frame = ttk.Frame(notebook, padding=14)
+        notebook.add(frame, text=self.tr("tab_about"))
+        if self.logo_photo is not None:
+            ttk.Label(frame, image=self.logo_photo).pack(pady=(8, 6))
+        ttk.Label(
+            frame, text=f"{self.tr('app_title')} v{VERSION}",
+            font=("Segoe UI", 14, "bold"),
+        ).pack()
+        ttk.Label(frame, text=self.tr("app_subtitle"), style="Muted.TLabel").pack(pady=(4, 8))
+        ttk.Label(frame, text=self.tr("about_desc"), wraplength=680, justify=tk.CENTER).pack(pady=(0, 12))
+        environment = (
+            f"Python {platform.python_version()} · {platform.system()} "
+            f"{platform.machine()} · {struct.calcsize('P') * 8}-bit"
+        )
+        ttk.Label(frame, text=f"{self.tr('about_environment')}: {environment}").pack()
+        ttk.Label(frame, text=f"{self.tr('about_features')}: {self.tr('about_features_text')}").pack(pady=(4, 12))
+        links = ttk.LabelFrame(frame, text=self.tr("about_links"), style="Card.TLabelframe", padding=10)
+        links.pack(fill=tk.X)
+        for text, url in (
+            (self.tr("about_project"), "https://github.com/JujuMLQwQ/LyricFix"),
+            (self.tr("about_changelog"), "https://github.com/JujuMLQwQ/LyricFix/blob/main/CHANGELOG.md"),
+            (self.tr("about_release"), "https://github.com/JujuMLQwQ/LyricFix/releases"),
+            (self.tr("about_license"), "https://github.com/JujuMLQwQ/LyricFix/blob/main/LICENSE"),
+        ):
+            ttk.Button(links, text=text, command=lambda u=url: self._open_url(u)).pack(side=tk.LEFT, padx=(0, 8))
+
+    def _build_changelog_tab(self, notebook: ttk.Notebook) -> None:
+        frame = ttk.Frame(notebook, padding=12)
+        notebook.add(frame, text=self.tr("tab_changelog"))
+        changelog_text = tk.Text(
+            frame, wrap=tk.WORD, height=12, bg=self.colors["surface2"], fg=self.colors["text"],
+            insertbackground=self.colors["text"], relief=tk.FLAT, borderwidth=1,
+        )
+        changelog_text.pack(fill=tk.BOTH, expand=True)
+        self.ui["changelog_text"] = changelog_text
+        self._load_changelog()
+
     def _on_language_change(self) -> None:
         selected = self.lang_var.get()
         lang = "en" if selected == LANGUAGES["en"] else "zh"
@@ -430,11 +549,13 @@ class LyricFixApp(tk.Tk if tk is not None else object):
             self.lang_var.set(LANGUAGES[self.current_lang])
             return
         self.current_lang = lang
-        root = self.ui.get("root")
-        if root is not None:
-            root.destroy()
-        self._build_ui()
-        self._on_mode_change()
+        self._rebuild_ui()
+
+    def _toggle_theme(self) -> None:
+        if self.running:
+            return
+        self.theme = "light" if self.theme == "dark" else "dark"
+        self._rebuild_ui()
 
     def _show_about(self) -> None:
         notebook = self.ui.get("notebook")
@@ -542,7 +663,6 @@ class LyricFixApp(tk.Tk if tk is not None else object):
         configure_logging(self.log_path, "INFO", console=False, log_queue=self.queue)
         self.log_lines.clear()
         self._write_text("log_text", "")
-
         self.running = True
         for key in ("preview_button", "run_button"):
             widget = self.ui.get(key)
@@ -552,7 +672,6 @@ class LyricFixApp(tk.Tk if tk is not None else object):
         if progress is not None:
             progress["value"] = 0
         self._set_status("status_processing")
-
         self.worker = threading.Thread(target=self._worker, args=(options,), daemon=True)
         self.worker.start()
 
@@ -563,7 +682,7 @@ class LyricFixApp(tk.Tk if tk is not None else object):
         try:
             summary = process_directory(options, progress=report_progress)
             self.queue.put(("done", summary))
-        except Exception as exc:  # noqa: BLE001 - GUI 线程需回传错误
+        except Exception as exc:  # noqa: BLE001
             self.queue.put(("error", repr(exc)))
 
     def _poll_queue(self) -> None:
@@ -702,18 +821,9 @@ class LyricFixApp(tk.Tk if tk is not None else object):
         self._write_text("result_text", self.last_result_text)
 
         preview_items = [item for item in summary.results if item.status == "preview"]
-        before_blocks = [
-            f"===== {item.path} =====\n{item.original}"
-            for item in preview_items
-        ]
-        after_blocks = [
-            f"===== {item.path} =====\n{item.converted}"
-            for item in preview_items
-        ]
-        diffs = [
-            f"===== {item.path} [{item.format}] =====\n{item.preview}"
-            for item in preview_items
-        ]
+        before_blocks = [f"===== {item.path} =====\n{item.original}" for item in preview_items]
+        after_blocks = [f"===== {item.path} =====\n{item.converted}" for item in preview_items]
+        diffs = [f"===== {item.path} [{item.format}] =====\n{item.preview}" for item in preview_items]
         no_preview = self.tr("no_preview")
         self.last_before_text = "\n\n".join(before_blocks) if before_blocks else no_preview
         self.last_after_text = "\n\n".join(after_blocks) if after_blocks else no_preview
@@ -737,7 +847,6 @@ class LyricFixApp(tk.Tk if tk is not None else object):
 
         self.last_summary = summary
         self._populate_result_tree(summary)
-
         if summary.report_path:
             self.report_path = Path(summary.report_path)
         report_button = self.ui.get("open_report_button")

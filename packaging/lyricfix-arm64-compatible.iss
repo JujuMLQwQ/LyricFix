@@ -2,7 +2,7 @@
 ; 不是原生 ARM64 包。原生包请用 packaging\lyricfix.iss /DArch=arm64 构建。
 
 #define Arch "arm64-compatible"
-#define AppVersion "0.2.0"
+#define AppVersion "0.3.0"
 
 [Setup]
 AppName=LyricFix

@@ -6,7 +6,7 @@ on:
       release_tag:
         description: "Existing release tag to upload assets to"
         required: false
-        default: "v0.2.0"
+        default: "v0.3.0"
 
 permissions:
   contents: write
@@ -16,7 +16,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  RELEASE_TAG: ${{ github.event.inputs.release_tag || 'v0.2.0' }}
+  RELEASE_TAG: ${{ github.event.inputs.release_tag || 'v0.3.0' }}
 
 jobs:
   build-x86-x64:
