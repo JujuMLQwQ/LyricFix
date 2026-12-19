@@ -19,7 +19,6 @@ SolidCompression=yes
 UninstallDisplayIcon={app}\LyricFix.exe
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
-SetupArchitecture=x64
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 
