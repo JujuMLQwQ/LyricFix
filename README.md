@@ -138,7 +138,7 @@ python -m lyricfix --self-test
 - 乱码修复只在高置信度时启用，无法保证修复所有混合编码文件。
 - GUI 基于 Tkinter；部分精简 Python 发行版可能未包含 Tkinter。
 - 原生 ARM64 安装包需要 ARM64 Windows runner 与 ARM64 Python；本次本地环境只验证 x64 / x86，并产出 ARM64 兼容版。
-- 本仓库尚未执行 GitHub 上传；本地目录已按可上传结构整理。
+- 仓库已上传至 `JujuMLQwQ/LyricFix`；Release 资产与 CI 产物以 GitHub 页面为准。
 
 ## 开源协议
 
