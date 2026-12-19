@@ -8,11 +8,13 @@
 
 > v0.2.0 · Python 3.8+ · 零运行时依赖 · CLI + GUI · 中英双语 · Windows x64 / x86 / ARM64 构建矩阵
 
-批量修复网易云下载产生的非通用歌词文件，递归扫描并转换为标准 LRC。默认只读预览；确认后再选择原地覆盖或输出到新目录，覆盖前自动备份。
+专门修复网易云音乐下载歌词错乱、乱码、私有时间标签与源标记的问题，递归扫描并转换为通用播放器可识别的标准 LRC。默认只读预览；确认后再选择原地覆盖或输出到新目录，覆盖前自动备份。
 
 [![License](https://img.shields.io/badge/license-MIT-2F81F7)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.8%2B-3776AB)](https://www.python.org/)
 [![Build](https://img.shields.io/badge/build-GitHub%20Actions-2088FF)](.github/workflows/ci.yml)
+
+更新日志：[简体中文](CHANGELOG.md) · [English](CHANGELOG.en.md)
 
 ## 能力
 

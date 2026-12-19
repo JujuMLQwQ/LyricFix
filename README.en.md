@@ -8,11 +8,13 @@
 
 > v0.2.0 · Python 3.8+ · no runtime dependencies · CLI + GUI · bilingual UI · Windows x64 / x86 / ARM64 build matrix
 
-Batch-repair non-standard lyric files downloaded from NetEase Cloud Music. LyricFix recursively scans lyric files and converts them to standard LRC. Preview is the default; write modes are explicit, and original files are backed up before overwrite.
+Purpose-built to fix messy, corrupted, or private-tagged lyrics downloaded from NetEase Cloud Music. LyricFix recursively scans lyric files and converts them into standard LRC for general-purpose players. Preview is the default; write modes are explicit, and original files are backed up before overwrite.
 
 [![License](https://img.shields.io/badge/license-MIT-2F81F7)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.8%2B-3776AB)](https://www.python.org/)
 [![Build](https://img.shields.io/badge/build-GitHub%20Actions-2088FF)](.github/workflows/ci.yml)
+
+Changelog: [简体中文](CHANGELOG.md) · [English](CHANGELOG.en.md)
 
 ## Features
 

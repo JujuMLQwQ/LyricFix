@@ -20,7 +20,8 @@ class I18nTests(unittest.TestCase):
             "preview", "inplace", "copy", "options_title", "precision", "encoding",
             "line_ending", "drop_credits", "keep_source_meta", "overwrite_output",
             "preview_button", "run_button", "self_test", "clear_output",
-            "tab_result", "tab_preview", "tab_log", "refresh_log", "open_log",
+            "tab_result", "tab_preview", "tab_log", "tab_about", "tab_changelog",
+            "refresh_log", "open_log", "app_subtitle", "about_desc",
             "stat_title", "stat_scanned", "stat_need_fix", "stat_report",
         }
         self.assertTrue(required <= set(TEXTS["zh"]))

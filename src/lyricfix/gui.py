@@ -169,11 +169,18 @@ class LyricFixApp(tk.Tk if tk is not None else object):
         header.pack(fill=tk.X, pady=(0, 8))
         if self.logo_photo is not None:
             ttk.Label(header, image=self.logo_photo).pack(side=tk.LEFT)
+        header_text = ttk.Frame(header)
+        header_text.pack(side=tk.LEFT, padx=8)
         ttk.Label(
-            header,
+            header_text,
             text=f"{self.tr('app_title')} v{VERSION}",
             font=("Segoe UI", 14, "bold"),
-        ).pack(side=tk.LEFT, padx=8)
+        ).pack(anchor="w")
+        ttk.Label(
+            header_text,
+            text=self.tr("app_subtitle"),
+            foreground="#8A8A9A",
+        ).pack(anchor="w")
 
         paths = ttk.LabelFrame(root, text=self.tr("paths_title"), padding=10)
         paths.pack(fill=tk.X)
@@ -394,6 +401,13 @@ class LyricFixApp(tk.Tk if tk is not None else object):
             links, text=self.tr("about_license"),
             command=lambda: self._open_url("https://github.com/JujuMLQwQ/LyricFix/blob/main/LICENSE"),
         ).pack(side=tk.LEFT)
+
+        changelog_frame = ttk.Frame(notebook, padding=6)
+        notebook.add(changelog_frame, text=self.tr("tab_changelog"))
+        changelog_text = tk.Text(changelog_frame, wrap=tk.WORD, height=12)
+        changelog_text.pack(fill=tk.BOTH, expand=True)
+        self.ui["changelog_text"] = changelog_text
+        self._load_changelog()
 
         if self.last_summary is not None:
             self._populate_result_tree(self.last_summary)
@@ -622,6 +636,15 @@ class LyricFixApp(tk.Tk if tk is not None else object):
     @staticmethod
     def _open_url(url: str) -> None:
         webbrowser.open(url)
+
+    def _load_changelog(self) -> None:
+        name = "changelog.zh.txt" if self.current_lang == "zh" else "changelog.en.txt"
+        path = resource_path(name)
+        try:
+            content = path.read_text(encoding="utf-8")
+        except OSError:
+            content = self.tr("no_changelog")
+        self._write_text("changelog_text", content)
 
     def _on_result_select(self) -> None:
         tree = self.ui.get("result_tree")

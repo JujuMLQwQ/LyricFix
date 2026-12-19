@@ -1,0 +1,39 @@
+Changelog
+
+[简体中文](CHANGELOG.md) · **English**
+
+Version history for LyricFix. It is purpose-built to fix messy, corrupted, or private-tagged lyrics downloaded from NetEase Cloud Music, converting them into standard LRC.
+
+• --
+
+v0.2.0
+
+• Added Simplified Chinese / English runtime switching in the GUI; summary text switches with the UI.
+• Added a dedicated log page with live logs, refresh, and open-log-file actions.
+• Added PyInstaller GUI packaging and Inno Setup installer scripts.
+• Added `build_release.py` to build portable zip packages and installer executables for the current architecture.
+• Added a GitHub Actions three-architecture release matrix: Windows x64 / x86 / ARM64.
+• Bumped version to 0.2.0; README documents the build matrix and known limitations.
+• Added an ARM64-compatible portable package (x64 payload under Windows 11 ARM emulation) and a native ARM64 build script.
+• Switched the ARM64 CI job to Miniforge + conda-forge to avoid non-ARM64 PyInstaller wheels.
+• Added `README.en.md`; Chinese and English READMEs link to each other.
+• Added a themed logo: music note, lyric line, repair sparkle, and waveform; output `assets/logo.png` and `assets/app.ico`, wired into PyInstaller, Inno Setup, and the GUI.
+• Added a branded header and About page; the window icon now uses the themed logo.
+• Added before/after side-by-side preview and diff view; preview results keep the original and repaired text.
+• Added a file result list showing status / format / details; selecting a row updates before/after/diff preview.
+• Expanded the About page with environment details and links to project, changelog, releases, and license.
+• Added `Ctrl+P` preview, `Ctrl+Enter` run, `F1` about shortcuts, and hover tips on key buttons.
+• Status bar now uses distinct colors for ready / working / done / failed.
+• GitHub changelog is now bilingual with `CHANGELOG.en.md`; the GUI has an in-app changelog page that follows the UI language.
+• Unified product messaging everywhere: LyricFix fixes messy, corrupted, or private-tagged lyrics downloaded from NetEase Cloud Music and converts them into standard LRC.
+
+v0.1.0
+
+• Refactored the single-file script into an installable package: core library, CLI, GUI, logging, and reporting layers.
+• Added recursive scan, preview-only, in-place overwrite, and output-to-new-directory modes.
+• Automatic backup before overwrite; output conflicts are skipped by default and can be overridden with `--overwrite-output`.
+• Added conversion from plain LRC, YRC word-timed lines, YRC JSON, and QRC inline word tags into standard LRC.
+• Removed private/source metadata, promo lines, invisible characters, common mojibake, and malformed timestamps.
+• Added per-file statistics, JSON report, logs, and GUI progress display.
+• Fixed an issue where `[key:value]` private tags remained after timestamp cleanup.
+• Added `unittest` regression tests, CLI smoke tests, and the initial GitHub Actions CI.

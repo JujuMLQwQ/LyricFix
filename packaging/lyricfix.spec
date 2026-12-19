@@ -27,6 +27,8 @@ a = Analysis(
         (str(ROOT / "LICENSE"), "."),
         (str(SRC / "lyricfix" / "assets" / "logo.png"), "assets"),
         (str(SRC / "lyricfix" / "assets" / "app.ico"), "assets"),
+        (str(SRC / "lyricfix" / "assets" / "changelog.zh.txt"), "assets"),
+        (str(SRC / "lyricfix" / "assets" / "changelog.en.txt"), "assets"),
     ],
     hiddenimports=hidden,
     hookspath=[],
