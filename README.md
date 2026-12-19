@@ -121,9 +121,9 @@ GitHub Actions 的 `build-release.yml` 已配置三架构矩阵：x64/x86 走 se
 ARM64 两种产物：
 
 - `portable-win-arm64-compatible.zip`：x64 载荷，Windows 11 ARM 通过 x64 模拟运行，已本地产出
-- `portable-win-arm64.zip`：原生 ARM64 载荷，需在 ARM64 Windows 上执行 `scripts/build_arm64_native.ps1` 或由 CI 产出
+- `portable-win-arm64.zip`：原生 ARM64 载荷，由 GitHub Actions 的 ARM64 runner 构建
 
-本地已产出 `dist/LyricFix-0.2.0-portable-win-x64.zip`、`dist/LyricFix-0.2.0-portable-win-x86.zip` 与 `dist/LyricFix-0.2.0-portable-win-arm64-compatible.zip`；当前环境未安装 Inno Setup，安装版脚本已就绪但未在本地编译。
+Release v0.2.0 已提供 x64 / x86 / ARM64 原生便携包、ARM64 兼容版，以及三架构安装版。本地环境未安装 Inno Setup；安装版由 CI 构建并直接上传 Release。
 
 ## 自检
 
@@ -137,7 +137,7 @@ python -m lyricfix --self-test
 - 疑似加密歌词正文会被识别并跳过，脚本不做密钥解密。
 - 乱码修复只在高置信度时启用，无法保证修复所有混合编码文件。
 - GUI 基于 Tkinter；部分精简 Python 发行版可能未包含 Tkinter。
-- 原生 ARM64 安装包需要 ARM64 Windows runner 与 ARM64 Python；本次本地环境只验证 x64 / x86，并产出 ARM64 兼容版。
+- 原生 ARM64 包依赖 ARM64 Windows runner；本机只验证 x64 / x86，原生 ARM64 由 CI 构建，未在本机伪装产出。
 - 仓库已上传至 `JujuMLQwQ/LyricFix`；Release 资产与 CI 产物以 GitHub 页面为准。
 
 ## 开源协议
