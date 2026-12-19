@@ -38,6 +38,15 @@ def configure_logging(
 
     formatter = logging.Formatter("%(asctime)s [%(levelname)s] %(message)s")
 
+    # Windows CI 的默认 stdout 可能是 cp1252，中文日志会触发 UnicodeEncodeError。
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            try:
+                reconfigure(encoding="utf-8", errors="replace")
+            except (OSError, ValueError):
+                pass
+
     if console:
         stream = logging.StreamHandler(sys.stdout)
         stream.setFormatter(formatter)

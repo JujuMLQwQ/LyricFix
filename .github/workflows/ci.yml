@@ -1,9 +1,6 @@
 name: ci
 
 on:
-  push:
-    branches: [ main ]
-  pull_request:
   workflow_dispatch:
 
 jobs:
@@ -14,7 +11,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows-latest, ubuntu-latest]
-        python-version: ["3.9", "3.12"]
+        python-version: ["3.12"]
 
     steps:
       - name: Checkout

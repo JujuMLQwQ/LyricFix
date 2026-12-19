@@ -18,6 +18,7 @@ class CliTests(unittest.TestCase):
     def run_cli(self, args: List[str], cwd: Path) -> subprocess.CompletedProcess[str]:
         env = os.environ.copy()
         env["PYTHONPATH"] = str(SRC) + os.pathsep + env.get("PYTHONPATH", "")
+        env["PYTHONIOENCODING"] = "utf-8"
         return subprocess.run(
             [sys.executable, "-m", "lyricfix", *args],
             cwd=str(cwd),
