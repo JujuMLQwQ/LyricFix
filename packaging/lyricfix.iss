@@ -24,15 +24,12 @@ UninstallDisplayIcon={app}\LyricFix.exe
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 #if Arch == "x86"
-SetupArchitecture=x86
 ArchitecturesAllowed=x86compatible
 ArchitecturesInstallIn64BitMode=x86compatible
 #elif Arch == "arm64"
-SetupArchitecture=x64
 ArchitecturesAllowed=arm64
 ArchitecturesInstallIn64BitMode=arm64
 #else
-SetupArchitecture=x64
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 #endif
