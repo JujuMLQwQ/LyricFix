@@ -47,6 +47,7 @@ exe = EXE(
     strip=False,
     upx=True,
     console=False,
+    icon=str(ROOT / "assets" / "app.ico"),
     disable_windowed_traceback=False,
 )
 

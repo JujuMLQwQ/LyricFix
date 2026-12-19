@@ -1,5 +1,11 @@
 # 净词 · 歌词修复工具（LyricFix）
 
+> **简体中文** · [English](README.en.md)
+
+<p align="center">
+  <img src="assets/logo.png" alt="LyricFix Logo" width="220"/>
+</p>
+
 > v0.2.0 · Python 3.8+ · 零运行时依赖 · CLI + GUI · 中英双语 · Windows x64 / x86 / ARM64 构建矩阵
 
 批量修复网易云下载产生的非通用歌词文件，递归扫描并转换为标准 LRC。默认只读预览；确认后再选择原地覆盖或输出到新目录，覆盖前自动备份。

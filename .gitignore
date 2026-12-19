@@ -17,6 +17,9 @@ env/
 *_report.json
 real_preview*.txt
 .env-arm64/
+ci_artifacts/
+assets/LyricFixLogo.png
+assets/logo_preview.png
 .lyric_backup_*/
 lyricfix_report.json
 

@@ -12,6 +12,7 @@ AppUpdatesURL=https://github.com/JujuMLQwQ/LyricFix
 DefaultDirName={autopf}\LyricFix-{#Arch}
 DefaultGroupName=LyricFix
 LicenseFile=..\LICENSE
+SetupIconFile=..\assets\app.ico
 OutputDir=..\dist\installer
 OutputBaseFilename=LyricFix-{#AppVersion}-setup-win-{#Arch}
 Compression=lzma2
