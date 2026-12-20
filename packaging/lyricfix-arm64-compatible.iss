@@ -2,7 +2,7 @@
 ; 不是原生 ARM64 包。原生包请用 packaging\lyricfix.iss /DArch=arm64 构建。
 
 #define Arch "arm64-compatible"
-#define AppVersion "0.3.0"
+#define AppVersion "0.4.0"
 
 [Setup]
 AppName=LyricFix
@@ -13,6 +13,11 @@ DefaultDirName={autopf}\LyricFix-{#Arch}
 DefaultGroupName=LyricFix
 LicenseFile=..\LICENSE
 SetupIconFile=..\assets\app.ico
+WizardStyle=modern
+WizardImageFile=..\assets\wizard-image.bmp
+WizardSmallImageFile=..\assets\wizard-small-image.bmp
+WizardImageBackColor=$281D1A
+WizardSmallImageBackColor=$281D1A
 OutputDir=..\dist\installer
 OutputBaseFilename=LyricFix-{#AppVersion}-setup-win-{#Arch}
 Compression=lzma2

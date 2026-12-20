@@ -5,7 +5,7 @@
   #define Arch "x64"
 #endif
 #ifndef AppVersion
-  #define AppVersion "0.3.0"
+  #define AppVersion "0.4.0"
 #endif
 
 [Setup]
@@ -17,6 +17,11 @@ DefaultDirName={autopf}\LyricFix-{#Arch}
 DefaultGroupName=LyricFix
 LicenseFile=..\LICENSE
 SetupIconFile=..\assets\app.ico
+WizardStyle=modern
+WizardImageFile=..\assets\wizard-image.bmp
+WizardSmallImageFile=..\assets\wizard-small-image.bmp
+WizardImageBackColor=$281D1A
+WizardSmallImageBackColor=$281D1A
 OutputDir=..\dist\installer
 OutputBaseFilename=LyricFix-{#AppVersion}-setup-win-{#Arch}
 Compression=lzma2

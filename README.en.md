@@ -6,7 +6,7 @@
   <img src="assets/logo.png" alt="LyricFix Logo" width="220"/>
 </p>
 
-> v0.3.0 · Python 3.8+ · no runtime dependencies · CLI + GUI · bilingual UI · Windows x64 / x86 / ARM64 build matrix
+> v0.4.0 · Python 3.8+ · no runtime dependencies · CLI + GUI · bilingual UI · Windows x64 / x86 / ARM64 build matrix
 
 Purpose-built to fix messy, corrupted, or private-tagged lyrics downloaded from NetEase Cloud Music. LyricFix recursively scans lyric files and converts them into standard LRC for general-purpose players. Preview is the default; write modes are explicit, and original files are backed up before overwrite.
 

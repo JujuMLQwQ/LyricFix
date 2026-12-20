@@ -1,4 +1,4 @@
-"""Tkinter 图形界面入口：现代主题、双语、日志与更新日志。"""
+"""Tkinter 图形界面入口：一体式无边框窗口、自绘标题栏、双语、日志与更新日志。"""
 
 from __future__ import annotations
 
@@ -40,6 +40,8 @@ THEMES = {
         "success": "#66BB6A",
         "error": "#EF5350",
         "warning": "#F5A524",
+        "tab_active": "#8B6CFF",
+        "close_hover": "#E05555",
     },
     "light": {
         "bg": "#F6F8FC",
@@ -54,8 +56,14 @@ THEMES = {
         "success": "#2E7D32",
         "error": "#C62828",
         "warning": "#A16207",
+        "tab_active": "#6D4AFF",
+        "close_hover": "#C62828",
     },
 }
+
+WIN_W, WIN_H = 1180, 820
+MIN_W, MIN_H = 1020, 680
+TITLE_H = 52
 
 
 def resource_path(name: str) -> Path:
@@ -73,11 +81,12 @@ def resource_path(name: str) -> Path:
 class Tooltip:
     """轻量悬浮提示。"""
 
-    def __init__(self, widget: object, text: str) -> None:
+    def __init__(self, widget: object, text: str, colors: Optional[Dict[str, str]] = None) -> None:
         if tk is None:
             return
         self.widget = widget
         self.text = text
+        self.colors = colors or {"surface2": "#2A2F42", "text": "#F0F0F6"}
         self.window = None
         widget.bind("<Enter>", lambda _event: self.show())
         widget.bind("<Leave>", lambda _event: self.hide())
@@ -90,8 +99,8 @@ class Tooltip:
         label = tk.Label(
             self.window,
             text=self.text,
-            background="#2B2B36",
-            foreground="#F5F5F7",
+            background=self.colors.get("surface2", "#2A2F42"),
+            foreground=self.colors.get("text", "#F0F0F6"),
             padx=8,
             pady=4,
             justify=tk.LEFT,
@@ -107,20 +116,108 @@ class Tooltip:
             self.window = None
 
 
+class FlatNotebook(ttk.Frame if ttk is not None else object):
+    """自绘页签容器，接口兼容 ttk.Notebook 的 add / tabs / tab / select / index。"""
+
+    def __init__(self, master: object, app: "LyricFixApp", **kwargs: object) -> None:
+        super().__init__(master, **kwargs)  # type: ignore[arg-type]
+        self._app = app
+        self._pages: list = []
+        self._texts: Dict[object, str] = {}
+        self._buttons: Dict[object, object] = {}
+        self._current: object = None
+
+        self._bar = ttk.Frame(self, style="TabBar.TFrame")
+        self._bar.pack(fill=tk.X, side=tk.TOP)
+        self._body = ttk.Frame(self, style="Root.TFrame")
+        self._body.pack(fill=tk.BOTH, expand=True)
+        self._accent_line = tk.Frame(self._bar, height=2, bd=0)
+
+    def add(self, page: object, text: str = "") -> object:  # type: ignore[override]
+        self._pages.append(page)
+        self._texts[page] = text
+        btn = tk.Label(
+            self._bar,
+            text=text,
+            font=("Segoe UI", 11),
+            bd=0,
+            padx=18,
+            pady=11,
+            cursor="hand2",
+        )
+        btn.bind("<Button-1>", lambda _event, p=page: self.select(p))
+        btn.bind("<Enter>", lambda _event, p=page: self._hover(p, True))
+        btn.bind("<Leave>", lambda _event, p=page: self._hover(p, False))
+        btn.pack(side=tk.LEFT)
+        self._buttons[page] = btn
+        if self._current is None:
+            self.select(page)
+        self._refresh()
+        return page
+
+    def tabs(self) -> list:  # type: ignore[override]
+        return list(self._pages)
+
+    def tab(self, tab: object, option: Optional[str] = None) -> str:  # type: ignore[override]
+        if isinstance(tab, int) and 0 <= tab < len(self._pages):
+            tab = self._pages[tab]
+        if option == "text":
+            return self._texts.get(tab, "")
+        return ""
+
+    def index(self, tab: object) -> int:  # type: ignore[override]
+        try:
+            return self._pages.index(tab)
+        except ValueError:
+            return -1
+
+    def select(self, tab: object = None) -> object:  # type: ignore[override]
+        if tab is None:
+            return self._current
+        if isinstance(tab, int):
+            tab = self._pages[tab]
+        if tab not in self._pages:
+            return self._current
+        for page in self._pages:
+            page.pack_forget()
+        tab.pack(fill=tk.BOTH, expand=True, in_=self._body)
+        self._current = tab
+        self._refresh()
+        return tab
+
+    def _hover(self, page: object, enter: bool) -> None:
+        if page == self._current:
+            return
+        btn = self._buttons.get(page)
+        if btn is None:
+            return
+        c = self._app.colors
+        btn.configure(bg=c["surface2"] if enter else c["header"], fg=c["text"] if enter else c["muted"])
+
+    def _refresh(self) -> None:
+        c = self._app.colors
+        for page, btn in self._buttons.items():
+            active = page == self._current
+            btn.configure(
+                bg=c["header"] if active else c["header"],
+                fg=c["tab_active"] if active else c["muted"],
+                font=("Segoe UI", 11, "bold" if active else "normal"),
+            )
+        if self._current is not None:
+            btn = self._buttons.get(self._current)
+            if btn is not None:
+                self._accent_line.place_forget()
+                self._accent_line.place(in_=btn, relx=0, rely=1.0, relwidth=1.0, height=2)
+
+
 class LyricFixApp(tk.Tk if tk is not None else object):
     def __init__(self) -> None:
         if tk is None:
             raise RuntimeError("Tkinter 不可用")
         super().__init__()
-        icon_path = resource_path("app.ico")
-        if icon_path.exists():
-            try:
-                self.iconbitmap(str(icon_path))
-            except Exception:  # noqa: BLE001
-                pass
         self.title(f"{APP_NAME} v{VERSION}")
-        self.geometry("1180x820")
-        self.minsize(1020, 680)
+        self.overrideredirect(True)
+        self.resizable(False, False)
 
         self.queue: queue.Queue = queue.Queue()
         self.worker: Optional[threading.Thread] = None
@@ -135,11 +232,20 @@ class LyricFixApp(tk.Tk if tk is not None else object):
         self.last_before_text = ""
         self.last_after_text = ""
         self.last_detail_text = ""
+        self._changelog_cache = ""
         self.preview_items: Dict[str, object] = {}
         self.report_path: Optional[Path] = None
         self.last_summary: Optional[RunSummary] = None
         self.status_key = "status_ready"
         self.status_suffix = ""
+        self._drag_x = 0
+        self._drag_y = 0
+        self._resize_w = 0
+        self._resize_h = 0
+        self._resize_x = 0
+        self._resize_y = 0
+        self._maximized = False
+        self._normal_geometry = ""
 
         self.input_var = tk.StringVar(value=DEFAULT_INPUT)
         self.output_var = tk.StringVar(value="")
@@ -154,9 +260,17 @@ class LyricFixApp(tk.Tk if tk is not None else object):
         self.overwrite_var = tk.BooleanVar(value=False)
         self.status_var = tk.StringVar(value=self.tr("status_ready"))
 
+        icon_path = resource_path("app.ico")
+        if icon_path.exists():
+            try:
+                self.iconbitmap(str(icon_path))
+            except Exception:  # noqa: BLE001
+                pass
+
         self.ui: Dict[str, object] = {}
         self._build_ui()
         self._on_mode_change()
+        self._center_window()
         self.bind_all("<Control-p>", lambda _event: self._start(True))
         self.bind_all("<Control-Return>", lambda _event: self._start(False))
         self.bind_all("<F1>", lambda _event: self._show_about())
@@ -168,6 +282,13 @@ class LyricFixApp(tk.Tk if tk is not None else object):
 
     def tr(self, key: str) -> str:
         return tr(key, self.current_lang)
+
+    def _center_window(self) -> None:
+        self.update_idletasks()
+        sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
+        x = max(0, (sw - WIN_W) // 2)
+        y = max(0, (sh - WIN_H) // 2)
+        self.geometry(f"{WIN_W}x{WIN_H}+{x}+{y}")
 
     def _status_text(self) -> str:
         base = self.tr(self.status_key)
@@ -191,11 +312,12 @@ class LyricFixApp(tk.Tk if tk is not None else object):
 
     def _apply_theme(self) -> None:
         c = self.colors
-        self.configure(bg=c["bg"])
+        self.configure(bg=c["border"])
         self.style.theme_use("clam")
         self.style.configure(".", font=("Segoe UI", 11), background=c["bg"], foreground=c["text"])
         self.style.configure("Root.TFrame", background=c["bg"])
         self.style.configure("Header.TFrame", background=c["header"])
+        self.style.configure("TabBar.TFrame", background=c["header"])
         self.style.configure("Card.TLabelframe", background=c["surface"], foreground=c["text"], bordercolor=c["border"])
         self.style.configure("Card.TLabelframe.Label", background=c["surface"], foreground=c["text"])
         self.style.configure("TFrame", background=c["bg"])
@@ -205,7 +327,6 @@ class LyricFixApp(tk.Tk if tk is not None else object):
         self.style.configure("HeaderMuted.TLabel", background=c["header"], foreground=c["muted"])
         self.style.configure("TEntry", fieldbackground=c["surface2"], foreground=c["text"], bordercolor=c["border"], insertcolor=c["text"], padding=6)
         self.style.configure("TCombobox", fieldbackground=c["surface2"], foreground=c["text"], bordercolor=c["border"], padding=5)
-        # Windows 上 readonly Combobox 需用 map 指定 fieldbackground，否则会退回白底
         self.style.map(
             "TCombobox",
             fieldbackground=[("readonly", c["surface2"]), ("disabled", c["surface2"])],
@@ -225,19 +346,6 @@ class LyricFixApp(tk.Tk if tk is not None else object):
         )
         self.style.configure("Accent.TButton", background=c["accent"], foreground="#FFFFFF", bordercolor=c["accent"], padding=(12, 7))
         self.style.map("Accent.TButton", background=[("active", c["accent_hover"])])
-        self.style.configure("TNotebook", background=c["bg"], bordercolor=c["border"], tabmargins=(4, 8, 4, 0))
-        self.style.configure(
-            "TNotebook.Tab",
-            background=c["surface2"],
-            foreground=c["muted"],
-            bordercolor=c["border"],
-            padding=(14, 8),
-        )
-        self.style.map(
-            "TNotebook.Tab",
-            background=[("selected", c["surface"]), ("active", c["border"])],
-            foreground=[("selected", c["text"])],
-        )
         self.style.configure("Treeview", background=c["surface2"], fieldbackground=c["surface2"], foreground=c["text"], bordercolor=c["border"], rowheight=28)
         self.style.configure("Treeview.Heading", background=c["surface"], foreground=c["text"], bordercolor=c["border"], padding=(8, 6))
         self.style.map("Treeview", background=[("selected", c["accent"])], foreground=[("selected", "#FFFFFF")])
@@ -250,58 +358,146 @@ class LyricFixApp(tk.Tk if tk is not None else object):
         self._build_ui()
         self._on_mode_change()
 
-    def _build_ui(self) -> None:
-        self._apply_theme()
-        c = self.colors
-        self.ui.clear()
+    # ---------- 无边框窗口：拖动 / 缩放 / 最大化 / 关闭 ----------
+    def _title_press(self, event: object) -> None:
+        self._drag_x = event.x_root - self.winfo_x()  # type: ignore[attr-defined]
+        self._drag_y = event.y_root - self.winfo_y()  # type: ignore[attr-defined]
 
-        root = ttk.Frame(self, style="Root.TFrame")
-        root.pack(fill=tk.BOTH, expand=True)
-        self.ui["root"] = root
+    def _title_drag(self, event: object) -> None:
+        if self._maximized:
+            return
+        x = event.x_root - self._drag_x  # type: ignore[attr-defined]
+        y = event.y_root - self._drag_y  # type: ignore[attr-defined]
+        self.geometry(f"+{x}+{y}")
+
+    def _toggle_maximize(self) -> None:
+        if self._maximized:
+            self._maximized = False
+            self.geometry(self._normal_geometry)
+        else:
+            self._normal_geometry = self.geometry()
+            self._maximized = True
+            sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
+            self.geometry(f"{sw}x{sh - 48}+0+0")
+
+    def _resize_press(self, event: object) -> None:
+        self._resize_w = self.winfo_width()
+        self._resize_h = self.winfo_height()
+        self._resize_x = event.x_root  # type: ignore[attr-defined]
+        self._resize_y = event.y_root  # type: ignore[attr-defined]
+
+    def _resize_drag(self, event: object) -> None:
+        if self._maximized:
+            return
+        w = max(MIN_W, self._resize_w + event.x_root - self._resize_x)  # type: ignore[attr-defined]
+        h = max(MIN_H, self._resize_h + event.y_root - self._resize_y)  # type: ignore[attr-defined]
+        self.geometry(f"{int(w)}x{int(h)}")
+
+    def _make_title_button(self, parent: object, text: str, command: object, hover_key: str = "border") -> object:
+        c = self.colors
+        btn = tk.Label(
+            parent,
+            text=text,
+            font=("Segoe UI", 14),
+            bg=c["header"],
+            fg=c["muted"],
+            width=3,
+            bd=0,
+            cursor="hand2",
+        )
+        btn.bind("<Button-1>", lambda _event: command())  # type: ignore[operator]
+        btn.bind("<Enter>", lambda _event: btn.configure(bg=c[hover_key], fg="#FFFFFF"))
+        btn.bind("<Leave>", lambda _event: btn.configure(bg=c["header"], fg=c["muted"]))
+        btn.pack(side=tk.RIGHT, fill=tk.Y)
+        return btn
+
+    def _build_titlebar(self, root: object) -> None:
+        c = self.colors
+        bar = tk.Frame(root, bg=c["header"], height=TITLE_H, bd=0)
+        bar.pack(fill=tk.X, side=tk.TOP)
+        bar.pack_propagate(False)
+
+        for widget in (bar,):
+            widget.bind("<ButtonPress-1>", self._title_press)
+            widget.bind("<B1-Motion>", self._title_drag)
+        bar.bind("<Double-Button-1>", lambda _event: self._toggle_maximize())
 
         logo_path = resource_path("logo.png")
         self.logo_photo = None
         if logo_path.exists():
             try:
-                self.logo_photo = tk.PhotoImage(file=str(logo_path)).subsample(8, 8)
+                self.logo_photo = tk.PhotoImage(file=str(logo_path)).subsample(12, 12)
             except Exception:  # noqa: BLE001
                 self.logo_photo = None
 
-        header = ttk.Frame(root, style="Header.TFrame", padding=(16, 12))
-        header.pack(fill=tk.X)
+        left = tk.Frame(bar, bg=c["header"], bd=0)
+        left.pack(side=tk.LEFT, fill=tk.Y, padx=(14, 0))
         if self.logo_photo is not None:
-            ttk.Label(header, image=self.logo_photo, style="Header.TLabel").pack(side=tk.LEFT)
-        header_text = ttk.Frame(header, style="Header.TFrame")
-        header_text.pack(side=tk.LEFT, padx=(12, 0))
-        ttk.Label(
-            header_text,
-            text=f"{self.tr('app_title')} v{VERSION}",
-            style="Header.TLabel",
-            font=("Segoe UI", 16, "bold"),
-        ).pack(anchor="w")
-        ttk.Label(header_text, text=self.tr("app_subtitle"), style="HeaderMuted.TLabel").pack(anchor="w")
+            logo_label = tk.Label(left, image=self.logo_photo, bg=c["header"], bd=0)
+            logo_label.pack(side=tk.LEFT, pady=(5, 5))
+            logo_label.bind("<ButtonPress-1>", self._title_press)
+            logo_label.bind("<B1-Motion>", self._title_drag)
+            logo_label.bind("<Double-Button-1>", lambda _event: self._toggle_maximize())
 
-        header_actions = ttk.Frame(header, style="Header.TFrame")
-        header_actions.pack(side=tk.RIGHT)
+        texts = tk.Frame(bar, bg=c["header"], bd=0)
+        texts.pack(side=tk.LEFT, fill=tk.Y, padx=(10, 0))
+        title_label = tk.Label(
+            texts, text=f"{self.tr('app_title')}  v{VERSION}",
+            font=("Segoe UI", 12, "bold"), bg=c["header"], fg=c["text"], anchor="w",
+        )
+        title_label.pack(anchor="w", pady=(8, 0))
+        sub_label = tk.Label(
+            texts, text=self.tr("app_subtitle"),
+            font=("Segoe UI", 9), bg=c["header"], fg=c["muted"], anchor="w",
+        )
+        sub_label.pack(anchor="w")
+        for widget in (texts, title_label, sub_label):
+            widget.bind("<ButtonPress-1>", self._title_press)
+            widget.bind("<B1-Motion>", self._title_drag)
+            widget.bind("<Double-Button-1>", lambda _event: self._toggle_maximize())
+
+        right = tk.Frame(bar, bg=c["header"], bd=0)
+        right.pack(side=tk.RIGHT, fill=tk.Y, padx=(0, 8))
+
         theme_text = self.tr("theme_light") if self.theme == "dark" else self.tr("theme_dark")
-        theme_button = ttk.Button(header_actions, text=theme_text, command=self._toggle_theme)
-        theme_button.pack(side=tk.LEFT, padx=(0, 8))
+        theme_btn = tk.Label(
+            right, text=theme_text, font=("Segoe UI", 10), bg=c["header"], fg=c["muted"],
+            padx=10, bd=0, cursor="hand2",
+        )
+        theme_btn.bind("<Button-1>", lambda _event: self._toggle_theme())
+        theme_btn.bind("<Enter>", lambda _event: theme_btn.configure(fg=c["accent"]))
+        theme_btn.bind("<Leave>", lambda _event: theme_btn.configure(fg=c["muted"]))
+        theme_btn.pack(side=tk.LEFT, padx=(0, 6))
+
         lang_combo = ttk.Combobox(
-            header_actions,
-            textvariable=self.lang_var,
-            values=[LANGUAGES["zh"], LANGUAGES["en"]],
-            state="readonly",
-            width=12,
+            right, textvariable=self.lang_var,
+            values=[LANGUAGES["zh"], LANGUAGES["en"]], state="readonly", width=10,
         )
         lang_combo.set(LANGUAGES[self.current_lang])
-        lang_combo.pack(side=tk.LEFT)
+        lang_combo.pack(side=tk.LEFT, padx=(0, 6))
         lang_combo.bind("<<ComboboxSelected>>", lambda _event: self._on_language_change())
         self.ui["lang_combo"] = lang_combo
 
-        main = ttk.Frame(root, style="Root.TFrame", padding=(16, 10, 16, 4))
+        self._make_title_button(right, "─", self.iconify)
+        self._make_title_button(right, "▢", self._toggle_maximize)
+        self._make_title_button(right, "✕", self.destroy, hover_key="close_hover")
+
+    def _build_ui(self) -> None:
+        self._apply_theme()
+        c = self.colors
+        self.ui.clear()
+
+        root = tk.Frame(self, bg=c["bg"], bd=0)
+        root.pack(fill=tk.BOTH, expand=True, padx=1, pady=1)
+        self.ui["root"] = root
+
+        self._build_titlebar(root)
+
+        main = ttk.Frame(root, style="Root.TFrame")
         main.pack(fill=tk.BOTH, expand=True)
-        notebook = ttk.Notebook(main)
-        notebook.pack(fill=tk.BOTH, expand=True)
+
+        notebook = FlatNotebook(main, self)
+        notebook.pack(fill=tk.BOTH, expand=True, padx=(12, 12), pady=(8, 4))
         self.ui["notebook"] = notebook
 
         self._build_settings_tab(notebook)
@@ -311,22 +507,29 @@ class LyricFixApp(tk.Tk if tk is not None else object):
         self._build_about_tab(notebook)
         self._build_changelog_tab(notebook)
 
-        footer = ttk.Frame(root, style="Header.TFrame", padding=(16, 8))
-        footer.pack(fill=tk.X)
+        footer = tk.Frame(root, bg=c["header"], bd=0, height=44)
+        footer.pack(fill=tk.X, side=tk.BOTTOM)
+        footer.pack_propagate(False)
         status_label = tk.Label(
-            footer,
-            textvariable=self.status_var,
-            anchor="w",
-            bg=c["header"],
-            fg=c["muted"],
-            font=("Segoe UI", 9),
+            footer, textvariable=self.status_var, anchor="w",
+            bg=c["header"], fg=c["muted"], font=("Segoe UI", 9), padx=16,
         )
-        status_label.pack(fill=tk.X)
+        status_label.pack(side=tk.LEFT, fill=tk.X, expand=True)
         self.ui["status_label"] = status_label
+
         progress = ttk.Progressbar(footer, mode="determinate")
-        progress.pack(fill=tk.X, pady=(4, 0))
+        progress.pack(side=tk.LEFT, fill=tk.Y, padx=(8, 16), pady=10)
+        progress.configure(length=180)
         self.ui["progress"] = progress
 
+        grip = tk.Label(footer, text="◢", bg=c["header"], fg=c["muted"], cursor="sizing", font=("Segoe UI", 10))
+        grip.pack(side=tk.RIGHT, padx=(4, 8))
+        grip.bind("<ButtonPress-1>", self._resize_press)
+        grip.bind("<B1-Motion>", self._resize_drag)
+
+        self._restore_state()
+
+    def _restore_state(self) -> None:
         if self.last_summary is not None:
             self._populate_result_tree(self.last_summary)
         report_button = self.ui.get("open_report_button")
@@ -337,9 +540,10 @@ class LyricFixApp(tk.Tk if tk is not None else object):
         self._write_text("after_text", self.last_after_text)
         self._write_text("preview_text", self.last_preview_text)
         self._write_text("log_text", "\n".join(self.log_lines))
+        self._write_text("changelog_text", self._changelog_cache)
         self._set_status(self.status_key, self.status_suffix)
 
-    def _build_settings_tab(self, notebook: ttk.Notebook) -> None:
+    def _build_settings_tab(self, notebook: FlatNotebook) -> None:
         frame = ttk.Frame(notebook, padding=14)
         notebook.add(frame, text=self.tr("tab_settings"))
         frame.columnconfigure(0, weight=3)
@@ -420,11 +624,11 @@ class LyricFixApp(tk.Tk if tk is not None else object):
         self_test_button = ttk.Button(actions, text=self.tr("self_test"), command=self._self_test)
         self_test_button.pack(side=tk.LEFT, padx=(8, 0))
         ttk.Button(actions, text=self.tr("clear_output"), command=self._clear_output).pack(side=tk.LEFT, padx=(8, 0))
-        Tooltip(preview_button, self.tr("tip_preview"))
-        Tooltip(run_button, self.tr("tip_run"))
-        Tooltip(self_test_button, self.tr("tip_self_test"))
+        Tooltip(preview_button, self.tr("tip_preview"), self.colors)
+        Tooltip(run_button, self.tr("tip_run"), self.colors)
+        Tooltip(self_test_button, self.tr("tip_self_test"), self.colors)
 
-    def _build_preview_tab(self, notebook: ttk.Notebook) -> None:
+    def _build_preview_tab(self, notebook: FlatNotebook) -> None:
         frame = ttk.Frame(notebook, padding=12)
         notebook.add(frame, text=self.tr("tab_preview"))
         panes = ttk.PanedWindow(frame, orient=tk.HORIZONTAL)
@@ -459,7 +663,7 @@ class LyricFixApp(tk.Tk if tk is not None else object):
         diff_text.pack(fill=tk.BOTH, expand=True, pady=(6, 0))
         self.ui["preview_text"] = diff_text
 
-    def _build_results_tab(self, notebook: ttk.Notebook) -> None:
+    def _build_results_tab(self, notebook: FlatNotebook) -> None:
         frame = ttk.Frame(notebook, padding=12)
         notebook.add(frame, text=self.tr("tab_result"))
         tools = ttk.Frame(frame)
@@ -502,7 +706,7 @@ class LyricFixApp(tk.Tk if tk is not None else object):
         result_text.pack(fill=tk.BOTH, expand=True)
         self.ui["result_text"] = result_text
 
-    def _build_log_tab(self, notebook: ttk.Notebook) -> None:
+    def _build_log_tab(self, notebook: FlatNotebook) -> None:
         frame = ttk.Frame(notebook, padding=12)
         notebook.add(frame, text=self.tr("tab_log"))
         tools = ttk.Frame(frame)
@@ -516,7 +720,7 @@ class LyricFixApp(tk.Tk if tk is not None else object):
         log_text.pack(fill=tk.BOTH, expand=True, pady=(8, 0))
         self.ui["log_text"] = log_text
 
-    def _build_about_tab(self, notebook: ttk.Notebook) -> None:
+    def _build_about_tab(self, notebook: FlatNotebook) -> None:
         frame = ttk.Frame(notebook, padding=14)
         notebook.add(frame, text=self.tr("tab_about"))
         if self.logo_photo is not None:
@@ -543,7 +747,7 @@ class LyricFixApp(tk.Tk if tk is not None else object):
         ):
             ttk.Button(links, text=text, command=lambda u=url: self._open_url(u)).pack(side=tk.LEFT, padx=(0, 8))
 
-    def _build_changelog_tab(self, notebook: ttk.Notebook) -> None:
+    def _build_changelog_tab(self, notebook: FlatNotebook) -> None:
         frame = ttk.Frame(notebook, padding=12)
         notebook.add(frame, text=self.tr("tab_changelog"))
         changelog_text = tk.Text(
@@ -777,6 +981,7 @@ class LyricFixApp(tk.Tk if tk is not None else object):
             content = path.read_text(encoding="utf-8")
         except OSError:
             content = self.tr("no_changelog")
+        self._changelog_cache = content
         self._write_text("changelog_text", content)
 
     def _on_result_select(self) -> None:

@@ -6,7 +6,7 @@
   <img src="assets/logo.png" alt="LyricFix Logo" width="220"/>
 </p>
 
-> v0.3.0 · Python 3.8+ · 零运行时依赖 · CLI + GUI · 中英双语 · Windows x64 / x86 / ARM64 构建矩阵
+v0.4.0 · Python 3.8+ · 零运行时依赖 · CLI + GUI · 中英双语 · Windows x64 / x86 / ARM64 构建矩阵
 
 专门修复网易云音乐下载歌词错乱、乱码、私有时间标签与源标记的问题，递归扫描并转换为通用播放器可识别的标准 LRC。默认只读预览；确认后再选择原地覆盖或输出到新目录，覆盖前自动备份。
 

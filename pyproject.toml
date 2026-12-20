@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "lyricfix"
-version = "0.3.0"
+version = "0.4.0"
 description = "批量修复网易云下载歌词为标准 LRC 的工具"
 readme = "README.md"
 requires-python = ">=3.8"

@@ -6,6 +6,14 @@ Version history for LyricFix. It is purpose-built to fix messy, corrupted, or pr
 
 ---
 
+## v0.4.0
+
+- Rebuilt the GUI as a unified borderless window: custom title bar, custom tabs and custom window controls, removing the white edges caused by the system title bar.
+- The title bar now hosts the logo, title, theme switch, language switch and minimize / maximize / close buttons, with drag, double-click maximize and bottom-right resize.
+- Dark / light theming now covers the title bar, tabs, progress bar and status bar with one consistent palette; fixed comboboxes falling back to white in dark mode.
+- Installer visuals match the app: themed wizard images and colors (Inno Setup `WizardStyle=modern`).
+- Bumped version to 0.4.0; bilingual README, bilingual changelog and in-app changelog are synchronized.
+
 ## v0.3.0
 
 - Fully refactored the GUI: modern card layout, dark / light themes, consistent typography and spacing.
