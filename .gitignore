@@ -21,6 +21,7 @@ ci_artifacts/
 assets/LyricFixLogo.png
 assets/logo_preview.png
 *.miora
+gui_*.png
 .lyric_backup_*/
 lyricfix_report.json
 

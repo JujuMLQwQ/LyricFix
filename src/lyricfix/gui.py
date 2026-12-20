@@ -28,27 +28,27 @@ from .version import APP_NAME, VERSION
 
 THEMES = {
     "dark": {
-        "bg": "#101116",
-        "header": "#171923",
-        "surface": "#1B1E2A",
-        "surface2": "#232736",
-        "border": "#343A4F",
-        "text": "#ECECF4",
-        "muted": "#9AA0B5",
-        "accent": "#7C5CFF",
-        "accent_hover": "#8F76FF",
+        "bg": "#12141C",
+        "header": "#1A1D28",
+        "surface": "#202432",
+        "surface2": "#2A2F42",
+        "border": "#3D4560",
+        "text": "#F0F0F6",
+        "muted": "#A8AEC2",
+        "accent": "#8B6CFF",
+        "accent_hover": "#9B82FF",
         "success": "#66BB6A",
         "error": "#EF5350",
         "warning": "#F5A524",
     },
     "light": {
-        "bg": "#F4F6FB",
+        "bg": "#F6F8FC",
         "header": "#FFFFFF",
         "surface": "#FFFFFF",
-        "surface2": "#EEF1F8",
-        "border": "#D5D9E6",
-        "text": "#202335",
-        "muted": "#6B7085",
+        "surface2": "#EDF1F8",
+        "border": "#D8DEEC",
+        "text": "#1E2130",
+        "muted": "#5F6578",
         "accent": "#6D4AFF",
         "accent_hover": "#805FFF",
         "success": "#2E7D32",
@@ -193,7 +193,7 @@ class LyricFixApp(tk.Tk if tk is not None else object):
         c = self.colors
         self.configure(bg=c["bg"])
         self.style.theme_use("clam")
-        self.style.configure(".", font=("Segoe UI", 10), background=c["bg"], foreground=c["text"])
+        self.style.configure(".", font=("Segoe UI", 11), background=c["bg"], foreground=c["text"])
         self.style.configure("Root.TFrame", background=c["bg"])
         self.style.configure("Header.TFrame", background=c["header"])
         self.style.configure("Card.TLabelframe", background=c["surface"], foreground=c["text"], bordercolor=c["border"])
@@ -205,10 +205,24 @@ class LyricFixApp(tk.Tk if tk is not None else object):
         self.style.configure("HeaderMuted.TLabel", background=c["header"], foreground=c["muted"])
         self.style.configure("TEntry", fieldbackground=c["surface2"], foreground=c["text"], bordercolor=c["border"], insertcolor=c["text"], padding=6)
         self.style.configure("TCombobox", fieldbackground=c["surface2"], foreground=c["text"], bordercolor=c["border"], padding=5)
+        # Windows 上 readonly Combobox 需用 map 指定 fieldbackground，否则会退回白底
+        self.style.map(
+            "TCombobox",
+            fieldbackground=[("readonly", c["surface2"]), ("disabled", c["surface2"])],
+            foreground=[("readonly", c["text"]), ("disabled", c["muted"])],
+        )
+        self.option_add("*TCombobox*Listbox.background", c["surface2"])
+        self.option_add("*TCombobox*Listbox.foreground", c["text"])
+        self.option_add("*TCombobox*Listbox.selectBackground", c["accent"])
+        self.option_add("*TCombobox*Listbox.selectForeground", "#FFFFFF")
         self.style.configure("TRadiobutton", background=c["bg"], foreground=c["text"])
         self.style.configure("TCheckbutton", background=c["bg"], foreground=c["text"])
         self.style.configure("TButton", background=c["surface2"], foreground=c["text"], bordercolor=c["border"], padding=(10, 6))
-        self.style.map("TButton", background=[("active", c["border"])], foreground=[("disabled", c["muted"])])
+        self.style.map(
+            "TButton",
+            background=[("active", c["border"]), ("!disabled", c["surface2"])],
+            foreground=[("disabled", c["muted"]), ("!disabled", c["text"])],
+        )
         self.style.configure("Accent.TButton", background=c["accent"], foreground="#FFFFFF", bordercolor=c["accent"], padding=(12, 7))
         self.style.map("Accent.TButton", background=[("active", c["accent_hover"])])
         self.style.configure("TNotebook", background=c["bg"], bordercolor=c["border"], tabmargins=(4, 8, 4, 0))
@@ -224,7 +238,7 @@ class LyricFixApp(tk.Tk if tk is not None else object):
             background=[("selected", c["surface"]), ("active", c["border"])],
             foreground=[("selected", c["text"])],
         )
-        self.style.configure("Treeview", background=c["surface2"], fieldbackground=c["surface2"], foreground=c["text"], bordercolor=c["border"], rowheight=26)
+        self.style.configure("Treeview", background=c["surface2"], fieldbackground=c["surface2"], foreground=c["text"], bordercolor=c["border"], rowheight=28)
         self.style.configure("Treeview.Heading", background=c["surface"], foreground=c["text"], bordercolor=c["border"], padding=(8, 6))
         self.style.map("Treeview", background=[("selected", c["accent"])], foreground=[("selected", "#FFFFFF")])
         self.style.configure("TProgressbar", background=c["accent"], troughcolor=c["surface2"], bordercolor=c["border"])
@@ -263,7 +277,7 @@ class LyricFixApp(tk.Tk if tk is not None else object):
             header_text,
             text=f"{self.tr('app_title')} v{VERSION}",
             style="Header.TLabel",
-            font=("Segoe UI", 15, "bold"),
+            font=("Segoe UI", 16, "bold"),
         ).pack(anchor="w")
         ttk.Label(header_text, text=self.tr("app_subtitle"), style="HeaderMuted.TLabel").pack(anchor="w")
 
