@@ -48,24 +48,32 @@ def find_iscc() -> Optional[Path]:
 
 
 def build_portable(arch: str) -> Tuple[Path, Path]:
+    """构建 onefile 单 exe：Python + tkinter + CustomTkinter 全部内置。"""
     if importlib.util.find_spec("PyInstaller") is None:
         raise RuntimeError("未安装 PyInstaller：先执行 python -m pip install pyinstaller")
 
     dist_root = ROOT / "dist"
     portable_dir = dist_root / f"portable-{arch}"
     work_dir = ROOT / "build" / f"pyinstaller-{arch}"
+    # 单 exe 直接产出到便携目录
+    if portable_dir.exists():
+        shutil.rmtree(portable_dir)
+    portable_dir.mkdir(parents=True, exist_ok=True)
     cmd = [
         sys.executable, "-m", "PyInstaller",
         "--noconfirm", "--clean",
         "--distpath", str(portable_dir),
         "--workpath", str(work_dir),
-        str(ROOT / "packaging" / "lyricfix.spec"),
+        str(ROOT / "packaging" / "lyricfix-onefile.spec"),
     ]
     subprocess.run(cmd, cwd=str(ROOT), check=True)
 
+    exe_path = portable_dir / "LyricFix.exe"
+    if not exe_path.exists():
+        raise RuntimeError(f"onefile 构建失败：未找到 {exe_path}")
+
     zip_base = dist_root / f"LyricFix-{VERSION}-portable-win-{arch}"
     zip_path = Path(shutil.make_archive(str(zip_base), "zip", root_dir=str(portable_dir)))
-    exe_path = portable_dir / "LyricFix" / "LyricFix.exe"
     return zip_path, exe_path
 
 
@@ -113,7 +121,7 @@ def main() -> int:
             shutil.rmtree(compat_dir)
         shutil.copytree(ROOT / "dist" / "portable-x64", compat_dir)
         print(f"PORTABLE_ZIP={compat_zip}")
-        print(f"GUI_EXE={compat_dir / 'LyricFix' / 'LyricFix.exe'}")
+        print(f"GUI_EXE={compat_dir / 'LyricFix.exe'}")
         print("NOTE=ARM64 compatible package uses x64 binaries under Windows 11 ARM emulation")
         return 0
 

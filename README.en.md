@@ -6,12 +6,12 @@
   <img src="assets/logo.png" alt="LyricFix Logo" width="220"/>
 </p>
 
-> v0.4.0 · Python 3.8+ · no runtime dependencies · CLI + GUI · bilingual UI · Windows x64 / x86 / ARM64 build matrix
+> v0.5.0 · Python 3.9+ · bundled runtime · CLI + GUI · bilingual UI · Windows x64 / x86 / ARM64 build matrix
 
 Purpose-built to fix messy, corrupted, or private-tagged lyrics downloaded from NetEase Cloud Music. LyricFix recursively scans lyric files and converts them into standard LRC for general-purpose players. Preview is the default; write modes are explicit, and original files are backed up before overwrite.
 
 [![License](https://img.shields.io/badge/license-MIT-2F81F7)](LICENSE)
-[![Python](https://img.shields.io/badge/python-3.8%2B-3776AB)](https://www.python.org/)
+[![Python](https://img.shields.io/badge/python-3.9%2B-3776AB)](https://www.python.org/)
 [![Build](https://img.shields.io/badge/build-GitHub%20Actions-2088FF)](.github/workflows/ci.yml)
 
 Changelog: [简体中文](CHANGELOG.md) · [English](CHANGELOG.en.md)
@@ -28,6 +28,8 @@ Changelog: [简体中文](CHANGELOG.md) · [English](CHANGELOG.en.md)
 - **Detailed preview**: file result list, before/after side-by-side view, and diff view linked by selection
 - **About page**: version, Python / platform / architecture, project links, changelog, and license entry
 - **Shortcuts**: `Ctrl+P` preview, `Ctrl+Enter` run, `F1` about, with hover tips on key buttons
+- **Bundled runtime**: released builds are single-file executables with Python and UI libraries included; works on stripped-down systems
+- **Modern UI**: CustomTkinter custom-drawn widgets, dark / light themes, no system white edges
 - **Multi-architecture release**: portable and installers for Windows x64 / x86 / ARM64
 
 ## Installation
@@ -147,7 +149,7 @@ python -m lyricfix --self-test
 
 - Encrypted lyric bodies are detected and skipped; the tool does not perform key-based decryption.
 - Mojibake repair is enabled only with high confidence; not every mixed-encoding file can be restored.
-- The GUI uses Tkinter; some minimal Python distributions do not include it.
+- Released builds are single-file executables with Python + tkinter + CustomTkinter bundled; stripped-down systems need no runtime installed. Running from source still needs Python 3.9+.
 - Native ARM64 packages depend on an ARM64 Windows runner. The local machine verifies x64/x86 only; native ARM64 is built by CI and not imitated locally.
 - The repository is published at `JujuMLQwQ/LyricFix`; Release assets and CI artifacts are authoritative on GitHub.
 

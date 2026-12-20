@@ -5,6 +5,15 @@ Changelog
 Version history for LyricFix. It is purpose-built to fix messy, corrupted, or private-tagged lyrics downloaded from NetEase Cloud Music, converting them into standard LRC.
 
 
+v0.5.0
+
+• Full GUI rebuild with CustomTkinter widgets, eliminating system white edges with unified dark / light palettes.
+• Single-file exe (onefile): Python, tkinter and CustomTkinter are all bundled; works on stripped-down Windows with no runtime installed, just double-click.
+• Unified across all architectures: x64 / x86 via setup-python, ARM64 via Miniforge, all sharing the same CustomTkinter UI.
+• Tabs, cards, combo boxes and the result list are all custom-drawn; before / after / diff preview and file-list linkage are preserved.
+• GitHub Release notes are now bilingual (Chinese / English).
+• Bumped version to 0.5.0; bilingual README, bilingual changelog and in-app changelog are synchronized.
+
 v0.4.0
 
 • Rebuilt the GUI as a unified borderless window: custom title bar, custom tabs and custom window controls, removing the white edges caused by the system title bar.

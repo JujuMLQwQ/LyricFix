@@ -6,12 +6,12 @@
   <img src="assets/logo.png" alt="LyricFix Logo" width="220"/>
 </p>
 
-v0.4.0 · Python 3.8+ · 零运行时依赖 · CLI + GUI · 中英双语 · Windows x64 / x86 / ARM64 构建矩阵
+> v0.5.0 · Python 3.9+ · 内置运行环境 · CLI + GUI · 中英双语 · Windows x64 / x86 / ARM64 构建矩阵
 
 专门修复网易云音乐下载歌词错乱、乱码、私有时间标签与源标记的问题，递归扫描并转换为通用播放器可识别的标准 LRC。默认只读预览；确认后再选择原地覆盖或输出到新目录，覆盖前自动备份。
 
 [![License](https://img.shields.io/badge/license-MIT-2F81F7)](LICENSE)
-[![Python](https://img.shields.io/badge/python-3.8%2B-3776AB)](https://www.python.org/)
+[![Python](https://img.shields.io/badge/python-3.9%2B-3776AB)](https://www.python.org/)
 [![Build](https://img.shields.io/badge/build-GitHub%20Actions-2088FF)](.github/workflows/ci.yml)
 
 更新日志：[简体中文](CHANGELOG.md) · [English](CHANGELOG.en.md)
@@ -28,6 +28,8 @@ v0.4.0 · Python 3.8+ · 零运行时依赖 · CLI + GUI · 中英双语 · Wind
 - **细致预览**：文件结果列表 + 修复前 / 修复后双栏 + 差异视图，点击文件即可联动
 - **关于页**：版本、Python / 平台 / 架构、项目链接、更新日志、许可证入口
 - **快捷操作**：`Ctrl+P` 预览、`Ctrl+Enter` 执行、`F1` 关于，关键按钮带悬浮提示
+- **内置环境**：发布版为单文件 exe，自带 Python 与界面运行库，精简系统双击即用
+- **现代界面**：CustomTkinter 自绘控件，深色 / 浅色主题，无系统白边
 - **多架构发布**：便携版 + 安装版，覆盖 Windows x64 / x86 / ARM64
 
 ## 安装
@@ -147,7 +149,7 @@ python -m lyricfix --self-test
 
 - 疑似加密歌词正文会被识别并跳过，脚本不做密钥解密。
 - 乱码修复只在高置信度时启用，无法保证修复所有混合编码文件。
-- GUI 基于 Tkinter；部分精简 Python 发行版可能未包含 Tkinter。
+- 发布版为单文件 exe，已内置 Python + tkinter + CustomTkinter，精简系统无需安装任何环境；源码运行仍需 Python 3.9+。
 - 原生 ARM64 包依赖 ARM64 Windows runner；本机只验证 x64 / x86，原生 ARM64 由 CI 构建，未在本机伪装产出。
 - 仓库已上传至 `JujuMLQwQ/LyricFix`；Release 资产与 CI 产物以 GitHub 页面为准。
 

@@ -5,6 +5,15 @@
 净词 · 歌词修复工具（LyricFix）版本变更记录。专门修复网易云音乐下载歌词错乱、乱码、私有时间标签与源标记的问题，把结果整理成通用 LRC。
 
 
+v0.5.0
+
+• GUI 全面重构为 CustomTkinter 自绘控件，彻底消除系统白边，深色 / 浅色两套统一配色。
+• 单文件 exe（onefile）：Python、tkinter、CustomTkinter 全部内置，精简版 Windows 无需安装任何环境，双击即用。
+• 三架构统一：x64 / x86 用 setup-python 构建，ARM64 用 Miniforge；同一套 CustomTkinter 界面。
+• 页签、卡片、下拉框、结果列表全部自绘，视觉与交互一致；修复前 / 后 / 差异预览与文件列表联动保留。
+• GitHub Release 说明改为中英双语。
+• 版本升至 0.5.0，双语 README、双语 CHANGELOG 与软件内更新日志同步。
+
 v0.4.0
 
 • GUI 架构重构为一体化无边框窗口：自绘标题栏、自绘页签、自绘窗口按钮，去掉系统标题栏造成的白边。
